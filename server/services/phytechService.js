@@ -1,11 +1,16 @@
 const PHYTECH_API_URL = (process.env.PHYTECH_API_URL || 'http://localhost:3001').replace(/\/+$/, '');
 const PHYTECH_WEB_URL = (process.env.PHYTECH_WEB_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const PHYTECH_DASHBOARD_PASSWORD = process.env.PHYTECH_DASHBOARD_PASSWORD || '';
 
 async function fetchJson(url, timeoutMs = 15000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const headers = {};
+  if (PHYTECH_DASHBOARD_PASSWORD) {
+    headers.Authorization = `Basic ${Buffer.from(`admin:${PHYTECH_DASHBOARD_PASSWORD}`).toString('base64')}`;
+  }
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, { signal: controller.signal, headers });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
