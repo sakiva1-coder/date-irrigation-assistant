@@ -1,0 +1,43 @@
+import type { AssistantConfig, DashboardResponse, PlotTensiometerDetail } from './types';
+
+export async function fetchDashboard(refresh = false): Promise<DashboardResponse> {
+  const url = refresh ? '/api/dashboard?refresh=1' : '/api/dashboard';
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`שגיאה בטעינת הדשבורד (HTTP ${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchPlotDetail(
+  plotId: string,
+  areaId: string,
+  range: '1W' | '2W' | '1M' = '2W'
+): Promise<PlotTensiometerDetail> {
+  const qs = new URLSearchParams({ areaId, range });
+  const res = await fetch(`/api/plots/${encodeURIComponent(plotId)}/detail?${qs}`);
+  if (!res.ok) {
+    throw new Error(`שגיאה בשליפת פירוט חלקה (HTTP ${res.status})`);
+  }
+  return res.json();
+}
+
+export async function saveConfig(config: AssistantConfig): Promise<{ ok: boolean; config: AssistantConfig }> {
+  const res = await fetch('/api/config', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  if (!res.ok) {
+    throw new Error(`שגיאה בשמירת ההגדרות (HTTP ${res.status})`);
+  }
+  return res.json();
+}
+
+export async function resetConfig(): Promise<{ ok: boolean; config: AssistantConfig }> {
+  const res = await fetch('/api/config/reset', { method: 'POST' });
+  if (!res.ok) {
+    throw new Error(`שגיאה באיפוס ההגדרות (HTTP ${res.status})`);
+  }
+  return res.json();
+}

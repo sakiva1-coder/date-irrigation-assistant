@@ -1,0 +1,250 @@
+{
+  "valleyKc": {
+    "1": 0.62,
+    "2": 0.61,
+    "3": 0.63,
+    "4": 1.2,
+    "5": 1.25,
+    "6": 1.3,
+    "7": 1.3,
+    "8": 0.7,
+    "9": 0.69,
+    "10": 0.67,
+    "11": 0.65,
+    "12": 0.65
+  },
+  "aravaTable": [
+    {
+      "month": 1,
+      "decade": 1,
+      "avgEvap": 2.4,
+      "kc": 0.81
+    },
+    {
+      "month": 1,
+      "decade": 2,
+      "avgEvap": 2.3,
+      "kc": 0.81
+    },
+    {
+      "month": 1,
+      "decade": 3,
+      "avgEvap": 2.7,
+      "kc": 0.81
+    },
+    {
+      "month": 2,
+      "decade": 1,
+      "avgEvap": 3,
+      "kc": 0.81
+    },
+    {
+      "month": 2,
+      "decade": 2,
+      "avgEvap": 3.4,
+      "kc": 0.81
+    },
+    {
+      "month": 2,
+      "decade": 3,
+      "avgEvap": 3.7,
+      "kc": 0.81
+    },
+    {
+      "month": 3,
+      "decade": 1,
+      "avgEvap": 4.1,
+      "kc": 0.82
+    },
+    {
+      "month": 3,
+      "decade": 2,
+      "avgEvap": 4.8,
+      "kc": 0.82
+    },
+    {
+      "month": 3,
+      "decade": 3,
+      "avgEvap": 5.5,
+      "kc": 0.82
+    },
+    {
+      "month": 4,
+      "decade": 1,
+      "avgEvap": 5.8,
+      "kc": 0.92
+    },
+    {
+      "month": 4,
+      "decade": 2,
+      "avgEvap": 6.8,
+      "kc": 0.92
+    },
+    {
+      "month": 4,
+      "decade": 3,
+      "avgEvap": 7,
+      "kc": 0.92
+    },
+    {
+      "month": 5,
+      "decade": 1,
+      "avgEvap": 7.9,
+      "kc": 0.92
+    },
+    {
+      "month": 5,
+      "decade": 2,
+      "avgEvap": 8.2,
+      "kc": 0.95
+    },
+    {
+      "month": 5,
+      "decade": 3,
+      "avgEvap": 8.8,
+      "kc": 0.95
+    },
+    {
+      "month": 6,
+      "decade": 1,
+      "avgEvap": 9.1,
+      "kc": 0.95
+    },
+    {
+      "month": 6,
+      "decade": 2,
+      "avgEvap": 9.4,
+      "kc": 0.98
+    },
+    {
+      "month": 6,
+      "decade": 3,
+      "avgEvap": 9.7,
+      "kc": 0.98
+    },
+    {
+      "month": 7,
+      "decade": 1,
+      "avgEvap": 9.9,
+      "kc": 0.98
+    },
+    {
+      "month": 7,
+      "decade": 2,
+      "avgEvap": 9.8,
+      "kc": 0.98
+    },
+    {
+      "month": 7,
+      "decade": 3,
+      "avgEvap": 9.7,
+      "kc": 0.5
+    },
+    {
+      "month": 8,
+      "decade": 1,
+      "avgEvap": 9.6,
+      "kc": 0.5
+    },
+    {
+      "month": 8,
+      "decade": 2,
+      "avgEvap": 9,
+      "kc": 0.53
+    },
+    {
+      "month": 8,
+      "decade": 3,
+      "avgEvap": 8.6,
+      "kc": 0.53
+    },
+    {
+      "month": 9,
+      "decade": 1,
+      "avgEvap": 8,
+      "kc": 0.53
+    },
+    {
+      "month": 9,
+      "decade": 2,
+      "avgEvap": 7.3,
+      "kc": 0.53
+    },
+    {
+      "month": 9,
+      "decade": 3,
+      "avgEvap": 6.6,
+      "kc": 0.58
+    },
+    {
+      "month": 10,
+      "decade": 1,
+      "avgEvap": 6.1,
+      "kc": 0.84
+    },
+    {
+      "month": 10,
+      "decade": 2,
+      "avgEvap": 5.3,
+      "kc": 0.84
+    },
+    {
+      "month": 10,
+      "decade": 3,
+      "avgEvap": 4.5,
+      "kc": 0.84
+    },
+    {
+      "month": 11,
+      "decade": 1,
+      "avgEvap": 3.9,
+      "kc": 0.84
+    },
+    {
+      "month": 11,
+      "decade": 2,
+      "avgEvap": 3.4,
+      "kc": 0.84
+    },
+    {
+      "month": 11,
+      "decade": 3,
+      "avgEvap": 3.1,
+      "kc": 0.84
+    },
+    {
+      "month": 12,
+      "decade": 1,
+      "avgEvap": 2.8,
+      "kc": 0.84
+    },
+    {
+      "month": 12,
+      "decade": 2,
+      "avgEvap": 2.6,
+      "kc": 0.84
+    },
+    {
+      "month": 12,
+      "decade": 3,
+      "avgEvap": 2.3,
+      "kc": 0.84
+    }
+  ],
+  "tensiometerRules": {
+    "targetDepthCm": 60,
+    "targetCb": 20,
+    "holdBelowCb": 18,
+    "optimalMinCb": 18,
+    "optimalMaxCb": 22,
+    "veryDryMinCb": 28,
+    "adjustMildDryPct": 15,
+    "adjustVeryDryPct": 30
+  },
+  "areaMappings": {
+    "110457": {
+      "station": "ינשוף",
+      "kcProfile": "valley"
+    }
+  }
+}
