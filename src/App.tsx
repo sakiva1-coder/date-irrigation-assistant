@@ -173,7 +173,8 @@ export function App() {
                       <th>מקדם השקיה (Kc)</th>
                       <th>המלצה שבועית (קוב/דונם)</th>
                       <th>המלצה שבועית (ליטר לעץ)</th>
-                      <th>המלצת השקיות ומנה</th>
+                      <th>מספר השקיות בשבוע</th>
+                      <th>מנה להשקיה</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -223,27 +224,28 @@ export function App() {
 
                         <td>
                           {r.shouldSplit ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                              <span className="badge badge-under_mild" style={{ width: 'fit-content' }}>
-                                <Split size={13} />
-                                לפצל ל-{r.irrigationsPerWeek} השקיות בשבוע
-                              </span>
-                              <div className="num-muted">
-                                מנה להשקיה: <strong>{r.doseLitersPerTree} ל' לעץ</strong> ({r.doseM3PerDunam} קוב/דונם)
-                              </div>
-                            </div>
+                            <span className="badge badge-under_mild">
+                              <Split size={13} />
+                              לפצל ל-{r.irrigationsPerWeek}
+                            </span>
                           ) : r.irrigationsPerWeek === 1 ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                              <span className="badge badge-optimal" style={{ width: 'fit-content' }}>
-                                <CheckCircle2 size={13} />
-                                השקיה 1 בשבוע
-                              </span>
-                              <div className="num-muted">
-                                מנה להשקיה: <strong>{r.doseLitersPerTree} ל' לעץ</strong> ({r.doseM3PerDunam} קוב/דונם)
-                              </div>
-                            </div>
+                            <span className="badge badge-optimal">
+                              <CheckCircle2 size={13} />
+                              1 בשבוע
+                            </span>
                           ) : (
                             <span className="badge badge-no_data">{r.scheduleLabel}</span>
+                          )}
+                        </td>
+
+                        <td className="num">
+                          {r.doseLitersPerTree !== null ? (
+                            <>
+                              <div className="num-lg">{r.doseLitersPerTree} ל' לעץ</div>
+                              <div className="num-muted">{r.doseM3PerDunam} קוב/דונם</div>
+                            </>
+                          ) : (
+                            '—'
                           )}
                         </td>
                       </tr>
