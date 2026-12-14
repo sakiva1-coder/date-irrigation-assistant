@@ -131,7 +131,12 @@ export const DEFAULT_CONFIG = {
   tensiometerRules: DEFAULT_TENSIOMETER_RULES,
   irrigationRules: DEFAULT_IRRIGATION_RULES,
   // regionId -> { treesPerDunam?, targetDoseLitersPerTree?, maxDoseLitersPerTree?, kcProfile? }
-  regionOverrides: {},
+  regionOverrides: {
+    sdom: { targetDoseLitersPerTree: 650, maxDoseLitersPerTree: 850 },
+    hatzeva: { targetDoseLitersPerTree: 650, maxDoseLitersPerTree: 850 },
+    paran: { targetDoseLitersPerTree: 650, maxDoseLitersPerTree: 850 },
+    eilat: { targetDoseLitersPerTree: 650, maxDoseLitersPerTree: 850 },
+  },
   // areaId -> { station: string, kcProfile: 'valley' | 'arava' }
   areaMappings: {},
 };
