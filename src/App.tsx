@@ -192,78 +192,108 @@ export function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.regions.map((r, idx) => (
-                      <tr key={r.id}>
-                        <td className="num" style={{ color: 'var(--text-muted)' }}>
-                          {idx + 1}
-                        </td>
-                        <td>
-                          <div className="plot-name" style={{ color: 'var(--orchard)' }}>
-                            {r.name}
-                          </div>
-                          <div className="plot-sub">
-                            תחנת {r.station} • {r.kcProfileLabel} • {r.treesPerDunam} עצים/דונם
-                          </div>
-                        </td>
+                    {[
+                      { title: 'צפון', ids: ['eden'] },
+                      { title: 'בקעה', ids: ['argaman', 'gilgal', 'yanshuf', 'beit_haarava'] },
+                      { title: 'ערבה', ids: ['sdom', 'hatzeva', 'paran', 'eilat'] },
+                    ].map((group) => {
+                      const groupRegions = group.ids
+                        .map((id) => data.regions.find((r) => r.id === id))
+                        .filter((r): r is NonNullable<typeof r> => Boolean(r));
+                      if (!groupRegions.length) return null;
+                      return (
+                        <>
+                          <tr key={`hdr-${group.title}`} style={{ background: '#eef4f0' }}>
+                            <td
+                              colSpan={8}
+                              style={{
+                                fontWeight: 800,
+                                fontSize: '0.96rem',
+                                color: 'var(--primary-dark)',
+                                padding: '9px 14px',
+                              }}
+                            >
+                              {group.title}
+                            </td>
+                          </tr>
+                          {groupRegions.map((r) => {
+                            const idx = data.regions.findIndex((item) => item.id === r.id);
+                            return (
+                              <tr key={r.id}>
+                                <td className="num" style={{ color: 'var(--text-muted)' }}>
+                                  {idx + 1}
+                                </td>
+                                <td>
+                                  <div className="plot-name" style={{ color: 'var(--orchard)' }}>
+                                    {r.name}
+                                  </div>
+                                  <div className="plot-sub">
+                                    תחנת {r.station} • {r.kcProfileLabel} • {r.treesPerDunam} עצים/דונם
+                                  </div>
+                                </td>
 
-                        <td className="num">
-                          <div>{r.weeklyEvapMm !== null ? `${r.weeklyEvapMm} מ"מ` : '—'}</div>
-                          {r.validDays < r.totalDays && (
-                            <div className="num-muted">
-                              ({r.validDays}/{r.totalDays} ימים)
-                            </div>
-                          )}
-                        </td>
+                                <td className="num">
+                                  <div>{r.weeklyEvapMm !== null ? `${r.weeklyEvapMm} מ"מ` : '—'}</div>
+                                  {r.validDays < r.totalDays && (
+                                    <div className="num-muted">
+                                      ({r.validDays}/{r.totalDays} ימים)
+                                    </div>
+                                  )}
+                                </td>
 
-                        <td className="num">
-                          <div>{r.avgKc.toFixed(2)}</div>
-                          <div className="num-muted">
-                            {r.kcProfile === 'arava' ? 'עשירון' : 'חודשי'}
-                          </div>
-                        </td>
+                                <td className="num">
+                                  <div>{r.avgKc.toFixed(2)}</div>
+                                  <div className="num-muted">
+                                    {r.kcProfile === 'arava' ? 'עשירון' : 'חודשי'}
+                                  </div>
+                                </td>
 
-                        <td>
-                          {r.shouldSplit ? (
-                            <span className="badge badge-under_mild">
-                              <Split size={13} />
-                              לפצל ל-{r.irrigationsPerWeek}
-                            </span>
-                          ) : r.irrigationsPerWeek === 1 ? (
-                            <span className="badge badge-optimal">
-                              <CheckCircle2 size={13} />
-                              1 בשבוע
-                            </span>
-                          ) : (
-                            <span className="badge badge-no_data">{r.scheduleLabel}</span>
-                          )}
-                        </td>
+                                <td>
+                                  {r.shouldSplit ? (
+                                    <span className="badge badge-under_mild">
+                                      <Split size={13} />
+                                      לפצל ל-{r.irrigationsPerWeek}
+                                    </span>
+                                  ) : r.irrigationsPerWeek === 1 ? (
+                                    <span className="badge badge-optimal">
+                                      <CheckCircle2 size={13} />
+                                      1 בשבוע
+                                    </span>
+                                  ) : (
+                                    <span className="badge badge-no_data">{r.scheduleLabel}</span>
+                                  )}
+                                </td>
 
-                        <td className="num">
-                          {r.doseLitersPerTree !== null ? (
-                            <>
-                              <div className="num-lg">{r.doseLitersPerTree} ל' לעץ</div>
-                              <div className="num-muted">{r.doseM3PerDunam} קוב/דונם</div>
-                            </>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
+                                <td className="num">
+                                  {r.doseM3PerDunam !== null ? (
+                                    <>
+                                      <div className="num-lg">{r.doseM3PerDunam} קוב/דונם</div>
+                                      <div className="num-muted">{r.doseLitersPerTree} ל' לעץ</div>
+                                    </>
+                                  ) : (
+                                    '—'
+                                  )}
+                                </td>
 
-                        <td className="num">
-                          <div className="num-lg" style={{ color: 'var(--primary)' }}>
-                            {r.weeklyM3PerDunam !== null ? `${r.weeklyM3PerDunam} קוב` : '—'}
-                          </div>
-                          <div className="num-muted">לדונם בשבוע</div>
-                        </td>
+                                <td className="num">
+                                  <div className="num-lg" style={{ color: 'var(--primary)' }}>
+                                    {r.weeklyM3PerDunam !== null ? `${r.weeklyM3PerDunam} קוב` : '—'}
+                                  </div>
+                                  <div className="num-muted">לדונם בשבוע</div>
+                                </td>
 
-                        <td className="num">
-                          <div className="num-lg">
-                            {r.weeklyLitersPerTree !== null ? `${r.weeklyLitersPerTree} ל'` : '—'}
-                          </div>
-                          <div className="num-muted">לעץ בשבוע</div>
-                        </td>
-                      </tr>
-                    ))}
+                                <td className="num">
+                                  <div className="num-lg">
+                                    {r.weeklyLitersPerTree !== null ? `${r.weeklyLitersPerTree} ל'` : '—'}
+                                  </div>
+                                  <div className="num-muted">לעץ בשבוע</div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
