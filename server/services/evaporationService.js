@@ -11,6 +11,7 @@ const AWS_ENDPOINT =
 const MOP_ENDPOINT = 'http://www.akol.co.il/mop/meteo_report.asp';
 
 const mopWeekMemoryCache = new Map();
+let memoryEvapCache = null;
 
 function formatYmdJerusalem(date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -215,28 +216,43 @@ export async function getEvaporationRange(daysCount = 7, forceRefresh = false) {
 
   const nowMs = Date.now();
   const cacheAgeMs = cache.updatedAt ? nowMs - Date.parse(cache.updatedAt) : Infinity;
-  const staleCache = cacheAgeMs > 2 * 60 * 60 * 1000; // 2 hours
+  const staleCache = cacheAgeMs > 12 * 60 * 60 * 1000; // 12 hours
+
+  if (!forceRefresh && memoryEvapCache && !staleCache && memoryEvapCache.dates.join(',') === dates.join(',')) {
+    return memoryEvapCache;
+  }
 
   let modified = false;
 
-  for (const dateStr of dates) {
+  const daysToFetch = dates.filter((dateStr) => {
     const existing = cache.days[dateStr] || {};
-    const needFetch = forceRefresh || (!isDayComplete(existing) && staleCache) || Object.keys(existing).length === 0;
-    if (!needFetch) continue;
+    return forceRefresh || (!isDayComplete(existing) && staleCache) || Object.keys(existing).length === 0;
+  });
 
-    const awsVals = await fetchAwsPenman(dateStr);
-    const merged = { ...existing, ...awsVals };
+  if (daysToFetch.length > 0) {
+    const fetchedResults = await Promise.all(
+      daysToFetch.map(async (dateStr) => {
+        const existing = cache.days[dateStr] || {};
+        const awsVals = await fetchAwsPenman(dateStr);
+        const merged = { ...existing, ...awsVals };
 
-    for (const [name, stationId] of Object.entries(MOP_STATIONS)) {
-      if (forceRefresh || merged[name] === undefined || merged[name] === null) {
-        const val = await fetchMopEvapForDate(stationId, dateStr, forceRefresh);
-        if (val !== null) {
-          merged[name] = val;
-        }
-      }
+        await Promise.all(
+          Object.entries(MOP_STATIONS).map(async ([name, stationId]) => {
+            if (forceRefresh || merged[name] === undefined || merged[name] === null) {
+              const val = await fetchMopEvapForDate(stationId, dateStr, forceRefresh);
+              if (val !== null) {
+                merged[name] = val;
+              }
+            }
+          })
+        );
+        return { dateStr, merged };
+      })
+    );
+
+    for (const { dateStr, merged } of fetchedResults) {
+      cache.days[dateStr] = merged;
     }
-
-    cache.days[dateStr] = merged;
     modified = true;
   }
 
@@ -285,10 +301,12 @@ export async function getEvaporationRange(daysCount = 7, forceRefresh = false) {
     };
   }
 
-  return {
+  const result = {
     dates,
     dailyRows,
     stations,
     updatedAt: cache.updatedAt,
   };
+  memoryEvapCache = result;
+  return result;
 }

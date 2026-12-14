@@ -171,10 +171,10 @@ export function App() {
                       <th>אזור ותחנה</th>
                       <th>התאדות שבועית</th>
                       <th>מקדם השקיה (Kc)</th>
-                      <th>המלצה שבועית (קוב/דונם)</th>
-                      <th>המלצה שבועית (ליטר לעץ)</th>
                       <th>מספר השקיות בשבוע</th>
                       <th>מנה להשקיה</th>
+                      <th>המלצה שבועית (קוב/דונם)</th>
+                      <th>המלצה שבועית (ליטר לעץ)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -208,20 +208,6 @@ export function App() {
                           </div>
                         </td>
 
-                        <td className="num">
-                          <div className="num-lg" style={{ color: 'var(--primary)' }}>
-                            {r.weeklyM3PerDunam !== null ? `${r.weeklyM3PerDunam} קוב` : '—'}
-                          </div>
-                          <div className="num-muted">לדונם בשבוע</div>
-                        </td>
-
-                        <td className="num">
-                          <div className="num-lg">
-                            {r.weeklyLitersPerTree !== null ? `${r.weeklyLitersPerTree} ל'` : '—'}
-                          </div>
-                          <div className="num-muted">לעץ בשבוע</div>
-                        </td>
-
                         <td>
                           {r.shouldSplit ? (
                             <span className="badge badge-under_mild">
@@ -247,6 +233,20 @@ export function App() {
                           ) : (
                             '—'
                           )}
+                        </td>
+
+                        <td className="num">
+                          <div className="num-lg" style={{ color: 'var(--primary)' }}>
+                            {r.weeklyM3PerDunam !== null ? `${r.weeklyM3PerDunam} קוב` : '—'}
+                          </div>
+                          <div className="num-muted">לדונם בשבוע</div>
+                        </td>
+
+                        <td className="num">
+                          <div className="num-lg">
+                            {r.weeklyLitersPerTree !== null ? `${r.weeklyLitersPerTree} ל'` : '—'}
+                          </div>
+                          <div className="num-muted">לעץ בשבוע</div>
                         </td>
                       </tr>
                     ))}
