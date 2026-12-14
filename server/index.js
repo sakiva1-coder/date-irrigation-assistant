@@ -76,11 +76,9 @@ app.get('/api/regions', async (req, res) => {
     const config = readConfig();
     const evapData = await getEvaporationRange(7, forceEvap);
     const regions = buildRegionsSummary(evapData, config);
-    const regions = buildRegionsSummary(evapData, config);
 
     res.json({
       generatedAt: new Date().toISOString(),
-      regions,
       regions,
       evaporation: {
         dates: evapData.dates,
