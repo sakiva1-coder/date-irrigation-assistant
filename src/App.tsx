@@ -7,13 +7,15 @@ import {
   MapPin,
   Split,
   CheckCircle2,
+  Gauge,
 } from 'lucide-react';
 import { fetchRegions } from './api';
 import { EvaporationTab } from './components/EvaporationTab';
+import { PhytechControlTab } from './components/PhytechControlTab';
 import { SettingsTab } from './components/SettingsTab';
 import type { RegionsResponse } from './types';
 
-type TabKey = 'regions' | 'evaporation' | 'settings';
+type TabKey = 'regions' | 'phytech' | 'evaporation' | 'settings';
 
 const CACHE_KEY = 'date_irrigation_regions_v1';
 
@@ -96,6 +98,13 @@ export function App() {
             >
               <MapPin size={16} />
               המלצות לפי אזורים
+            </button>
+            <button
+              className={`nav-tab ${tab === 'phytech' ? 'active' : ''}`}
+              onClick={() => setTab('phytech')}
+            >
+              <Gauge size={16} />
+              בקרת פיטק
             </button>
             <button
               className={`nav-tab ${tab === 'evaporation' ? 'active' : ''}`}
@@ -299,6 +308,8 @@ export function App() {
               </div>
             </section>
           </>
+        ) : tab === 'phytech' ? (
+          <PhytechControlTab />
         ) : data && tab === 'evaporation' ? (
           <EvaporationTab
             evaporation={data.evaporation}

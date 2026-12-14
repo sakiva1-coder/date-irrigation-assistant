@@ -12,6 +12,7 @@ import {
   fetchPhytechPlotTensiometer,
 } from './services/phytechService.js';
 import { buildPlotAnalysis, buildRegionsSummary } from './services/recommendationEngine.js';
+import { getPhytechControlReport } from './services/phytechControlService.js';
 
 dotenv.config();
 
@@ -91,6 +92,19 @@ app.get('/api/regions', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: err?.message || 'שגיאה בטעינת נתוני האזורים' });
+  }
+});
+
+app.get('/api/phytech-control', async (req, res) => {
+  try {
+    const force = req.query.refresh === '1' || req.query.refresh === 'true';
+    const config = readConfig();
+    const evapData = await getEvaporationRange(7, false);
+    const regions = buildRegionsSummary(evapData, config);
+    const report = await getPhytechControlReport(regions, null, force);
+    res.json(report);
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'שגיאה בטעינת בקרת פיטק' });
   }
 });
 

@@ -1,4 +1,19 @@
-import type { AssistantConfig, DashboardResponse, PlotTensiometerDetail, RegionsResponse } from './types';
+import type {
+  AssistantConfig,
+  DashboardResponse,
+  PhytechControlResponse,
+  PlotTensiometerDetail,
+  RegionsResponse,
+} from './types';
+
+export async function fetchPhytechControl(refresh = false): Promise<PhytechControlResponse> {
+  const url = refresh ? '/api/phytech-control?refresh=1' : '/api/phytech-control';
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`שגיאה בטעינת בקרת פיטק (HTTP ${res.status})`);
+  }
+  return res.json();
+}
 
 export async function fetchRegions(refresh = false): Promise<RegionsResponse> {
   const url = refresh ? '/api/regions?refresh=1' : '/api/regions';

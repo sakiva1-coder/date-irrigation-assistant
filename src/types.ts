@@ -177,6 +177,50 @@ export interface RegionsResponse {
   config: AssistantConfig;
 }
 
+export interface PhytechControlPlot {
+  plotId: string;
+  plotName: string;
+  areaId: string;
+  areaName: string;
+  regionLabel: string;
+  station: string;
+  variety: string;
+  areaDunam: number;
+  cb60: number | null;
+  usedDepth: number;
+  actualWeeklyMm: number;
+  regionWeeklyRecMm: number | null;
+  trendDirection: 'falling' | 'rising' | 'stable' | 'unknown';
+  trendLabel: string;
+  saturatedIrrigCount: number;
+  irrigEvents: Array<{
+    date: string;
+    amountMm: number;
+    preCb: number | null;
+    isSaturated: boolean;
+  }>;
+  verdict: 'saturated' | 'dry' | 'ok' | 'sensor_issue';
+  verdictLabel: string;
+  sundayNote: string;
+  tensiometerWarning: SensorWarning | null;
+  valveWarning: SensorWarning | null;
+}
+
+export interface PhytechControlResponse {
+  connected: boolean;
+  webUrl: string;
+  error: string | null;
+  generatedAt: string;
+  summary: {
+    total: number;
+    saturated: number;
+    dry: number;
+    ok: number;
+    sensorIssue: number;
+  };
+  plots: PhytechControlPlot[];
+}
+
 export interface DashboardResponse {
   generatedAt: string;
   regions?: RegionRecommendation[];
