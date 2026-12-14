@@ -15,27 +15,41 @@ import type { RegionsResponse } from './types';
 
 type TabKey = 'regions' | 'evaporation' | 'settings';
 
+const CACHE_KEY = 'date_irrigation_regions_v1';
+
 export function App() {
   const [tab, setTab] = useState<TabKey>('regions');
-  const [data, setData] = useState<RegionsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<RegionsResponse | null>(() => {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      return raw ? (JSON.parse(raw) as RegionsResponse) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => !data);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
-    else setLoading(true);
+    else if (!data) setLoading(true);
     setError(null);
     try {
       const res = await fetchRegions(force);
       setData(res);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(res));
+      } catch {
+        // ignore storage quota errors
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'שגיאה בטעינת הנתונים');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [data]);
 
   useEffect(() => {
     loadData(false);

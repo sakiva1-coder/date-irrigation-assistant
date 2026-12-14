@@ -191,4 +191,8 @@ if (fs.existsSync(path.join(distDir, 'index.html'))) {
 
 app.listen(PORT, () => {
   console.log(`Date Irrigation Assistant API running at http://localhost:${PORT}`);
+  // Pre-warm evaporation cache in background on startup
+  getEvaporationRange(7, false).catch((err) =>
+    console.warn('[startup] evap pre-warm failed:', err?.message || err)
+  );
 });
