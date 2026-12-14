@@ -31,10 +31,12 @@ export function readConfig() {
           ...DEFAULT_IRRIGATION_RULES,
           ...(parsed.irrigationRules || {}),
         },
-        regionOverrides:
-          parsed.regionOverrides && typeof parsed.regionOverrides === 'object'
+        regionOverrides: {
+          ...DEFAULT_CONFIG.regionOverrides,
+          ...(parsed.regionOverrides && typeof parsed.regionOverrides === 'object'
             ? parsed.regionOverrides
-            : {},
+            : {}),
+        },
         areaMappings:
           parsed.areaMappings && typeof parsed.areaMappings === 'object'
             ? parsed.areaMappings
