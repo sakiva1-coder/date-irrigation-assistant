@@ -59,26 +59,41 @@ function writeDiskCache(cache) {
   fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2), 'utf8');
 }
 
-async function fetchAwsPenman(dateStr) {
+async function fetchAwsPenman(dateStr, retries = 1) {
   const out = {};
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    const res = await fetch(`${AWS_ENDPOINT}?date=${encodeURIComponent(dateStr)}`, {
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok) return out;
-    const json = await res.json();
-    const ds = json?.dailySummaryFinalData || {};
-    for (const [name, code] of Object.entries(AWS_STATIONS)) {
-      const val = ds?.[code]?.penman?.value;
-      if (val !== null && val !== undefined && Number.isFinite(Number(val))) {
-        out[name] = Math.round(Number(val) * 10) / 10;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const res = await fetch(`${AWS_ENDPOINT}?date=${encodeURIComponent(dateStr)}`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) {
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+        return out;
+      }
+      const json = await res.json();
+      const ds = json?.dailySummaryFinalData || {};
+      for (const [name, code] of Object.entries(AWS_STATIONS)) {
+        const val = ds?.[code]?.penman?.value;
+        if (val !== null && val !== undefined && Number.isFinite(Number(val))) {
+          out[name] = Math.round(Number(val) * 10) / 10;
+        }
+      }
+      if (Object.keys(out).length > 0 || attempt === retries) {
+        return out;
+      }
+    } catch (err) {
+      if (attempt === retries) {
+        console.warn(`[evap] AWS fetch failed for ${dateStr}:`, err?.message || err);
+      } else {
+        await new Promise((r) => setTimeout(r, 400));
       }
     }
-  } catch (err) {
-    console.warn(`[evap] AWS fetch failed for ${dateStr}:`, err?.message || err);
   }
   return out;
 }
@@ -216,7 +231,10 @@ export async function getEvaporationRange(daysCount = 7, forceRefresh = false) {
 
   const nowMs = Date.now();
   const cacheAgeMs = cache.updatedAt ? nowMs - Date.parse(cache.updatedAt) : Infinity;
-  const staleCache = cacheAgeMs > 12 * 60 * 60 * 1000; // 12 hours
+  const allComplete = dates.every((d) => isDayComplete(cache.days[d]));
+  const staleCache = allComplete
+    ? cacheAgeMs > 12 * 60 * 60 * 1000 // 12 hours when all days are complete
+    : cacheAgeMs > 15 * 60 * 1000; // 15 minutes when any day is incomplete
 
   if (!forceRefresh && memoryEvapCache && !staleCache && memoryEvapCache.dates.join(',') === dates.join(',')) {
     return memoryEvapCache;
@@ -230,28 +248,32 @@ export async function getEvaporationRange(daysCount = 7, forceRefresh = false) {
   });
 
   if (daysToFetch.length > 0) {
-    const fetchedResults = await Promise.all(
-      daysToFetch.map(async (dateStr) => {
-        const existing = cache.days[dateStr] || {};
-        const awsVals = await fetchAwsPenman(dateStr);
-        const merged = { ...existing, ...awsVals };
+    // Process in batches of 2 to avoid AWS API rate-limiting
+    for (let i = 0; i < daysToFetch.length; i += 2) {
+      const batch = daysToFetch.slice(i, i + 2);
+      const fetchedResults = await Promise.all(
+        batch.map(async (dateStr) => {
+          const existing = cache.days[dateStr] || {};
+          const awsVals = await fetchAwsPenman(dateStr, 1);
+          const merged = { ...existing, ...awsVals };
 
-        await Promise.all(
-          Object.entries(MOP_STATIONS).map(async ([name, stationId]) => {
-            if (forceRefresh || merged[name] === undefined || merged[name] === null) {
-              const val = await fetchMopEvapForDate(stationId, dateStr, forceRefresh);
-              if (val !== null) {
-                merged[name] = val;
+          await Promise.all(
+            Object.entries(MOP_STATIONS).map(async ([name, stationId]) => {
+              if (forceRefresh || merged[name] === undefined || merged[name] === null) {
+                const val = await fetchMopEvapForDate(stationId, dateStr, forceRefresh);
+                if (val !== null) {
+                  merged[name] = val;
+                }
               }
-            }
-          })
-        );
-        return { dateStr, merged };
-      })
-    );
+            })
+          );
+          return { dateStr, merged };
+        })
+      );
 
-    for (const { dateStr, merged } of fetchedResults) {
-      cache.days[dateStr] = merged;
+      for (const { dateStr, merged } of fetchedResults) {
+        cache.days[dateStr] = merged;
+      }
     }
     modified = true;
   }
