@@ -107,10 +107,31 @@ export const DEFAULT_TENSIOMETER_RULES = {
   adjustVeryDryPct: 30,
 };
 
+export const REGIONS_NORTH_TO_SOUTH = [
+  { id: 'eden', name: 'עמק בית שאן (חוות עדן)', station: 'חוות עדן', kcProfile: 'valley' },
+  { id: 'argaman', name: 'בקעה צפונית (ביצת ארגמן)', station: 'ביצת ארגמן', kcProfile: 'valley' },
+  { id: 'gilgal', name: 'בקעה מרכזית (גלגל)', station: 'גלגל', kcProfile: 'valley' },
+  { id: 'yanshuf', name: 'בקעה (ינשוף)', station: 'ינשוף', kcProfile: 'valley' },
+  { id: 'beit_haarava', name: 'צפון ים המלח (בית הערבה)', station: 'בית הערבה', kcProfile: 'valley' },
+  { id: 'sdom', name: 'דרום ים המלח (סדום)', station: 'סדום', kcProfile: 'arava' },
+  { id: 'hatzeva', name: 'ערבה צפונית (חצבה)', station: 'חצבה', kcProfile: 'arava' },
+  { id: 'paran', name: 'ערבה מרכזית (פארן)', station: 'פארן', kcProfile: 'arava' },
+  { id: 'eilat', name: 'ערבה דרומית (אילת)', station: 'אילת', kcProfile: 'arava' },
+];
+
+export const DEFAULT_IRRIGATION_RULES = {
+  treesPerDunam: 12.3,
+  targetDoseLitersPerTree: 750, // ~9.2 קוב לדונם
+  maxDoseLitersPerTree: 1100, // מעל זה ממליץ לפצל
+};
+
 export const DEFAULT_CONFIG = {
   valleyKc: DEFAULT_VALLEY_KC,
   aravaTable: DEFAULT_ARAVA_TABLE,
   tensiometerRules: DEFAULT_TENSIOMETER_RULES,
+  irrigationRules: DEFAULT_IRRIGATION_RULES,
+  // regionId -> { treesPerDunam?, targetDoseLitersPerTree?, maxDoseLitersPerTree?, kcProfile? }
+  regionOverrides: {},
   // areaId -> { station: string, kcProfile: 'valley' | 'arava' }
   areaMappings: {},
 };

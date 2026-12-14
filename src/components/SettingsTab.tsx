@@ -50,6 +50,23 @@ export function SettingsTab({ config, areas, stations, onSaved }: Props) {
     });
   };
 
+  const handleIrrigationRuleChange = (
+    key: 'treesPerDunam' | 'targetDoseLitersPerTree' | 'maxDoseLitersPerTree',
+    val: string
+  ) => {
+    const num = Number(val);
+    if (Number.isNaN(num)) return;
+    setDraft((prev) => ({
+      ...prev,
+      irrigationRules: {
+        treesPerDunam: prev.irrigationRules?.treesPerDunam ?? 12.3,
+        targetDoseLitersPerTree: prev.irrigationRules?.targetDoseLitersPerTree ?? 750,
+        maxDoseLitersPerTree: prev.irrigationRules?.maxDoseLitersPerTree ?? 1100,
+        [key]: num,
+      },
+    }));
+  };
+
   const handleRuleChange = (key: keyof AssistantConfig['tensiometerRules'], val: string) => {
     const num = Number(val);
     if (Number.isNaN(num)) return;
@@ -131,7 +148,47 @@ export function SettingsTab({ config, areas, stations, onSaved }: Props) {
         </button>
       </div>
 
-      {/* 1. שיוך מטעים לתחנות ולמקדמים */}
+      {/* 1. כללי מנה ופיצול */}
+      <div className="card">
+        <h2>1. כללי מנת השקיה ופיצול</h2>
+        <p className="card-desc">
+          הגדרת מספר העצים לדונם, מנת היעד להשקיה (למשל 750 ליטר = 9.2 קוב/דונם) והסף שמעליו ממליצים לפצל.
+        </p>
+        <div className="rules-grid">
+          <div className="field">
+            <label>עצים לדונם</label>
+            <input
+              className="input"
+              type="number"
+              step="0.1"
+              value={draft.irrigationRules?.treesPerDunam ?? 12.3}
+              onChange={(e) => handleIrrigationRuleChange('treesPerDunam', e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label>מנת יעד להשקיה (ליטר לעץ)</label>
+            <input
+              className="input"
+              type="number"
+              step="10"
+              value={draft.irrigationRules?.targetDoseLitersPerTree ?? 750}
+              onChange={(e) => handleIrrigationRuleChange('targetDoseLitersPerTree', e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label>סף פיצול השקיה (ליטר לעץ)</label>
+            <input
+              className="input"
+              type="number"
+              step="10"
+              value={draft.irrigationRules?.maxDoseLitersPerTree ?? 1100}
+              onChange={(e) => handleIrrigationRuleChange('maxDoseLitersPerTree', e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 2. שיוך מטעים לתחנות ולמקדמים */}
       <div className="card">
         <h2>1. שיוך מטעים ← תחנה מטאורולוגית וטבלת מקדמים</h2>
         <p className="card-desc">

@@ -118,15 +118,68 @@ export interface TensiometerRules {
   adjustVeryDryPct: number;
 }
 
+export interface IrrigationRules {
+  treesPerDunam: number;
+  targetDoseLitersPerTree: number;
+  maxDoseLitersPerTree: number;
+}
+
+export interface RegionRecommendation {
+  id: string;
+  name: string;
+  station: string;
+  kcProfile: 'valley' | 'arava';
+  kcProfileLabel: string;
+  treesPerDunam: number;
+  targetDoseLiters: number;
+  maxDoseLiters: number;
+  weeklyEvapMm: number | null;
+  validDays: number;
+  totalDays: number;
+  avgKc: number;
+  weeklyRecMm: number | null;
+  weeklyM3PerDunam: number | null;
+  weeklyLitersPerTree: number | null;
+  irrigationsPerWeek: number | null;
+  shouldSplit: boolean;
+  doseLitersPerTree: number | null;
+  doseM3PerDunam: number | null;
+  scheduleLabel: string;
+}
+
 export interface AssistantConfig {
   valleyKc: Record<string, number>;
   aravaTable: AravaRow[];
   tensiometerRules: TensiometerRules;
+  irrigationRules?: IrrigationRules;
+  regionOverrides?: Record<
+    string,
+    {
+      treesPerDunam?: number;
+      targetDoseLitersPerTree?: number;
+      maxDoseLitersPerTree?: number;
+      kcProfile?: 'valley' | 'arava';
+    }
+  >;
   areaMappings: Record<string, { station: string; kcProfile: 'valley' | 'arava' }>;
+}
+
+export interface RegionsResponse {
+  generatedAt: string;
+  regions: RegionRecommendation[];
+  evaporation: {
+    dates: string[];
+    dailyRows: EvaporationDailyRow[];
+    stations: Record<string, StationSummary>;
+    stationOrder: string[];
+    updatedAt: string | null;
+  };
+  config: AssistantConfig;
 }
 
 export interface DashboardResponse {
   generatedAt: string;
+  regions?: RegionRecommendation[];
   phytech: {
     connected: boolean;
     apiUrl: string;

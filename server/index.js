@@ -11,7 +11,7 @@ import {
   fetchPhytechDatePlots,
   fetchPhytechPlotTensiometer,
 } from './services/phytechService.js';
-import { buildPlotAnalysis } from './services/recommendationEngine.js';
+import { buildPlotAnalysis, buildRegionsSummary } from './services/recommendationEngine.js';
 
 dotenv.config();
 
@@ -70,6 +70,32 @@ app.get('/api/evaporation', async (req, res) => {
   }
 });
 
+app.get('/api/regions', async (req, res) => {
+  try {
+    const forceEvap = req.query.refresh === '1' || req.query.refresh === 'true';
+    const config = readConfig();
+    const evapData = await getEvaporationRange(7, forceEvap);
+    const regions = buildRegionsSummary(evapData, config);
+    const regions = buildRegionsSummary(evapData, config);
+
+    res.json({
+      generatedAt: new Date().toISOString(),
+      regions,
+      regions,
+      evaporation: {
+        dates: evapData.dates,
+        dailyRows: evapData.dailyRows,
+        stations: evapData.stations,
+        stationOrder: ALL_STATIONS,
+        updatedAt: evapData.updatedAt,
+      },
+      config,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'שגיאה בטעינת נתוני האזורים' });
+  }
+});
+
 app.get('/api/dashboard', async (req, res) => {
   try {
     const forceEvap = req.query.refresh === '1' || req.query.refresh === 'true';
@@ -116,8 +142,11 @@ app.get('/api/dashboard', async (req, res) => {
       valveAlertCount: analyzedPlots.filter((p) => Boolean(p.valveWarning)).length,
     };
 
+    const regions = buildRegionsSummary(evapData, config);
+
     res.json({
       generatedAt: new Date().toISOString(),
+      regions,
       phytech: {
         connected: phytech.connected,
         apiUrl: phytech.apiUrl,

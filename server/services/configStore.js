@@ -6,6 +6,7 @@ import {
   DEFAULT_VALLEY_KC,
   DEFAULT_ARAVA_TABLE,
   DEFAULT_TENSIOMETER_RULES,
+  DEFAULT_IRRIGATION_RULES,
 } from '../data/defaultConfig.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,14 @@ export function readConfig() {
           ...DEFAULT_TENSIOMETER_RULES,
           ...(parsed.tensiometerRules || {}),
         },
+        irrigationRules: {
+          ...DEFAULT_IRRIGATION_RULES,
+          ...(parsed.irrigationRules || {}),
+        },
+        regionOverrides:
+          parsed.regionOverrides && typeof parsed.regionOverrides === 'object'
+            ? parsed.regionOverrides
+            : {},
         areaMappings:
           parsed.areaMappings && typeof parsed.areaMappings === 'object'
             ? parsed.areaMappings
@@ -52,6 +61,14 @@ export function writeConfig(nextConfig) {
       ...DEFAULT_TENSIOMETER_RULES,
       ...(nextConfig.tensiometerRules || {}),
     },
+    irrigationRules: {
+      ...DEFAULT_IRRIGATION_RULES,
+      ...(nextConfig.irrigationRules || {}),
+    },
+    regionOverrides:
+      nextConfig.regionOverrides && typeof nextConfig.regionOverrides === 'object'
+        ? nextConfig.regionOverrides
+        : {},
     areaMappings:
       nextConfig.areaMappings && typeof nextConfig.areaMappings === 'object'
         ? nextConfig.areaMappings

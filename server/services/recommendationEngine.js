@@ -1,4 +1,4 @@
-import { inferAreaDefaults } from '../data/defaultConfig.js';
+import { inferAreaDefaults, REGIONS_NORTH_TO_SOUTH, DEFAULT_IRRIGATION_RULES } from '../data/defaultConfig.js';
 
 function round1(n) {
   return Math.round(n * 10) / 10;
@@ -379,4 +379,118 @@ function buildHebrewInsight({
   }
 
   return parts.join(' ');
+}
+
+/**
+ * חישוב המלצת השקיה שבועית לפי אזורים מצפון לדרום (התאדות × מקדם + פיצול מנות)
+ */
+export function buildRegionsSummary(evapData, config) {
+  const globalRules = {
+    ...DEFAULT_IRRIGATION_RULES,
+    ...(config.irrigationRules || {}),
+  };
+
+  return REGIONS_NORTH_TO_SOUTH.map((reg) => {
+    const ov = config.regionOverrides?.[reg.id] || {};
+    const kcProfile = ov.kcProfile || reg.kcProfile;
+    const treesPerDunam = Number(ov.treesPerDunam || globalRules.treesPerDunam || 12.3);
+    const targetDoseLiters = Number(
+      ov.targetDoseLitersPerTree || globalRules.targetDoseLitersPerTree || 750
+    );
+    const maxDoseLiters = Number(
+      ov.maxDoseLitersPerTree || globalRules.maxDoseLitersPerTree || 1100
+    );
+
+    const stationSummary = evapData.stations?.[reg.station] || null;
+    const weeklyEvapMm = stationSummary?.weeklyMm ?? null;
+
+    let baseSumMm = 0;
+    let validDays = 0;
+    let kcSum = 0;
+    const dailyRows = evapData.dailyRows || [];
+    const totalDays = dailyRows.length || 7;
+
+    for (const row of dailyRows) {
+      const kc = getKcForDate(row.date, kcProfile, config);
+      kcSum += kc;
+      const evap = row.values?.[reg.station] ?? null;
+      if (evap !== null) {
+        baseSumMm += evap * kc;
+        validDays++;
+      }
+    }
+
+    const avgKc = round2(kcSum / totalDays);
+    let weeklyRecMm = null;
+
+    if (validDays > 0) {
+      weeklyRecMm = round1((baseSumMm / validDays) * totalDays);
+    } else if (kcProfile === 'arava') {
+      let fallbackSum = 0;
+      for (const date of evapData.dates || []) {
+        const avgE = getAravaAvgEvapForDate(date, config) ?? 0;
+        const kc = getKcForDate(date, kcProfile, config);
+        fallbackSum += avgE * kc;
+      }
+      weeklyRecMm = fallbackSum > 0 ? round1(fallbackSum) : null;
+    }
+
+    const weeklyM3PerDunam = weeklyRecMm; // 1 מ"מ = 1 קוב לדונם
+    const weeklyLitersPerTree =
+      weeklyRecMm !== null && treesPerDunam > 0
+        ? Math.round((weeklyRecMm * 1000) / treesPerDunam)
+        : null;
+
+    let irrigationsPerWeek = null;
+    let shouldSplit = false;
+    let doseLitersPerTree = null;
+    let doseM3PerDunam = null;
+    let scheduleLabel = 'חסרים נתונים';
+
+    if (weeklyLitersPerTree !== null) {
+      if (weeklyLitersPerTree <= 0) {
+        irrigationsPerWeek = 0;
+        doseLitersPerTree = 0;
+        doseM3PerDunam = 0;
+        scheduleLabel = 'אין צורך בהשקיה';
+      } else if (weeklyLitersPerTree <= maxDoseLiters) {
+        irrigationsPerWeek = 1;
+        shouldSplit = false;
+        doseLitersPerTree = weeklyLitersPerTree;
+        doseM3PerDunam = round1((doseLitersPerTree * treesPerDunam) / 1000);
+        scheduleLabel = `השקיה 1 בשבוע (${doseLitersPerTree} ל' לעץ)`;
+      } else {
+        shouldSplit = true;
+        const minSplits = Math.ceil(weeklyLitersPerTree / maxDoseLiters);
+        const targetSplits = Math.round(weeklyLitersPerTree / targetDoseLiters);
+        irrigationsPerWeek = Math.max(2, minSplits, targetSplits);
+        doseLitersPerTree = Math.round(weeklyLitersPerTree / irrigationsPerWeek);
+        doseM3PerDunam = round1((doseLitersPerTree * treesPerDunam) / 1000);
+        scheduleLabel = `לפצל ל-${irrigationsPerWeek} השקיות בשבוע (${doseLitersPerTree} ל' לעץ)`;
+      }
+    }
+
+    return {
+      id: reg.id,
+      name: reg.name,
+      station: reg.station,
+      kcProfile,
+      kcProfileLabel: kcProfile === 'arava' ? 'ערבה (עשירונים)' : 'בקעה (חודשי)',
+      treesPerDunam,
+      targetDoseLiters,
+      maxDoseLiters,
+      weeklyEvapMm,
+      validDays: stationSummary?.validDays ?? 0,
+      totalDays,
+      avgKc,
+      weeklyRecMm,
+      weeklyM3PerDunam,
+      weeklyLitersPerTree,
+      irrigationsPerWeek,
+      shouldSplit,
+      doseLitersPerTree,
+      doseM3PerDunam,
+      scheduleLabel,
+    };
+  });
 }

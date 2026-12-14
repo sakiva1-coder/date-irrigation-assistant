@@ -4,57 +4,30 @@ import {
   CloudSun,
   Settings,
   RefreshCw,
-  ExternalLink,
-  AlertTriangle,
-  Search,
-  BarChart3,
-  Gauge,
+  MapPin,
+  Split,
+  CheckCircle2,
 } from 'lucide-react';
-import { fetchDashboard } from './api';
-import { PlotDetailDrawer } from './components/PlotDetailDrawer';
+import { fetchRegions } from './api';
 import { EvaporationTab } from './components/EvaporationTab';
 import { SettingsTab } from './components/SettingsTab';
-import type { AnalyzedPlot, DashboardResponse } from './types';
+import type { RegionsResponse } from './types';
 
-type TabKey = 'dashboard' | 'evaporation' | 'settings';
-
-function barColor(status: AnalyzedPlot['status']) {
-  switch (status) {
-    case 'under_severe':
-      return '#c62828';
-    case 'under_mild':
-      return '#ef6c00';
-    case 'optimal':
-      return '#2e7d32';
-    case 'wait_dry':
-      return '#00897b';
-    case 'over_mild':
-      return '#0288d1';
-    case 'over_severe':
-      return '#1565c0';
-    default:
-      return '#9e9e9e';
-  }
-}
+type TabKey = 'regions' | 'evaporation' | 'settings';
 
 export function App() {
-  const [tab, setTab] = useState<TabKey>('dashboard');
-  const [data, setData] = useState<DashboardResponse | null>(null);
+  const [tab, setTab] = useState<TabKey>('regions');
+  const [data, setData] = useState<RegionsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [regionFilter, setRegionFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [search, setSearch] = useState('');
-  const [selectedPlot, setSelectedPlot] = useState<AnalyzedPlot | null>(null);
 
   const loadData = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
     else setLoading(true);
     setError(null);
     try {
-      const res = await fetchDashboard(force);
+      const res = await fetchRegions(force);
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'שגיאה בטעינת הנתונים');
@@ -68,57 +41,22 @@ export function App() {
     loadData(false);
   }, [loadData]);
 
-  const filteredPlots = useMemo(() => {
-    if (!data) return [];
-    const q = search.trim().toLowerCase();
-    return data.plots.filter((p) => {
-      if (regionFilter !== 'all' && p.region !== regionFilter) return false;
-      if (statusFilter === 'under' && p.status !== 'under_severe' && p.status !== 'under_mild') {
-        return false;
-      }
-      if (statusFilter === 'over' && p.status !== 'over_severe' && p.status !== 'over_mild') {
-        return false;
-      }
-      if (statusFilter === 'optimal' && p.status !== 'optimal') return false;
-      if (statusFilter === 'wait_dry' && p.status !== 'wait_dry') return false;
-      if (
-        statusFilter === 'cb_alert' &&
-        p.soilStatus !== 'very_dry' &&
-        p.soilStatus !== 'mild_dry'
-      ) {
-        return false;
-      }
-      if (q) {
-        const hay = `${p.areaName} ${p.plotName} ${p.station} ${p.variety}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [data, regionFilter, statusFilter, search]);
-
-  const groupedByOrchard = useMemo(() => {
-    const map = new Map<string, { areaName: string; regionLabel: string; station: string; kcProfileLabel: string; evapMm: number | null; plots: AnalyzedPlot[] }>();
-    for (const p of filteredPlots) {
-      if (!map.has(p.areaId)) {
-        map.set(p.areaId, {
-          areaName: p.areaName,
-          regionLabel: p.regionLabel,
-          station: p.station,
-          kcProfileLabel: p.kcProfileLabel,
-          evapMm: p.stationWeeklyEvapMm,
-          plots: [],
-        });
-      }
-      map.get(p.areaId)!.plots.push(p);
-    }
-    return Array.from(map.entries());
-  }, [filteredPlots]);
-
   const dateRangeLabel = useMemo(() => {
     const dates = data?.evaporation?.dates || [];
     if (!dates.length) return '';
     return `${dates[0]} עד ${dates[dates.length - 1]}`;
   }, [data]);
+
+  const splitCount = useMemo(
+    () => (data?.regions || []).filter((r) => r.shouldSplit).length,
+    [data]
+  );
+
+  const rules = data?.config?.irrigationRules || {
+    treesPerDunam: 12.3,
+    targetDoseLitersPerTree: 750,
+    maxDoseLitersPerTree: 1100,
+  };
 
   return (
     <div className="app-shell">
@@ -130,7 +68,7 @@ export function App() {
           <div>
             <h1>עוזר השקיה למטעי תמרים</h1>
             <p>
-              המלצה שבועית לפי התאדות פנמן × מקדם השקיה + חיישן פיטק 60 ס"מ (יעד {data?.config.tensiometerRules.targetCb ?? 20} CB)
+              המלצה שבועית לפי אזורים (מצפון לדרום) • התאדות × מקדם • מנה {rules.targetDoseLitersPerTree} ל' לעץ (פיצול מעל {rules.maxDoseLitersPerTree} ל')
               {dateRangeLabel ? ` • ${dateRangeLabel}` : ''}
             </p>
           </div>
@@ -139,11 +77,11 @@ export function App() {
         <div className="header-actions">
           <nav className="nav-tabs">
             <button
-              className={`nav-tab ${tab === 'dashboard' ? 'active' : ''}`}
-              onClick={() => setTab('dashboard')}
+              className={`nav-tab ${tab === 'regions' ? 'active' : ''}`}
+              onClick={() => setTab('regions')}
             >
-              <BarChart3 size={16} />
-              המלצות וניתוח שבועי
+              <MapPin size={16} />
+              המלצות לפי אזורים
             </button>
             <button
               className={`nav-tab ${tab === 'evaporation' ? 'active' : ''}`}
@@ -161,25 +99,13 @@ export function App() {
             </button>
           </nav>
 
-          {data?.phytech.webUrl && (
-            <a
-              className="btn btn-ghost-light"
-              href={data.phytech.webUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalLink size={15} />
-              דשבורד פיטק
-            </a>
-          )}
-
           <button
             className="btn btn-ghost-light"
             onClick={() => loadData(true)}
             disabled={refreshing || loading}
           >
             <RefreshCw size={15} className={refreshing ? 'spin' : ''} />
-            רענן הכל
+            רענן נתונים
           </button>
         </div>
       </header>
@@ -196,281 +122,136 @@ export function App() {
           </div>
         )}
 
-        {data && !data.phytech.connected && (
-          <div className="banner banner-warn">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <AlertTriangle size={20} />
-              <div>
-                <strong>דשבורד פיטק אינו זמין כרגע</strong> — {data.phytech.error}.
-                הפעל את <code>phytech-dashboard</code> (פורט 3001) כדי למשוך אוטומטית את חלקות התמרים, חיישני ה-60 ס"מ וההשקיה בפועל. בינתיים נתוני ההתאדות והמקדמים זמינים בטאבים.
-              </div>
-            </div>
-            <button className="btn btn-sm" onClick={() => loadData(false)}>
-              בדוק חיבור מחדש
-            </button>
-          </div>
-        )}
-
         {loading && !data ? (
           <div className="card empty-state">
             <RefreshCw size={28} className="spin" style={{ marginBottom: 10 }} />
-            <div>טוען נתוני התאדות מ-9 תחנות ונתוני חלקות מפיטק...</div>
+            <div>טוען נתוני התאדות מ-9 תחנות...</div>
           </div>
-        ) : data && tab === 'dashboard' ? (
+        ) : data && tab === 'regions' ? (
           <>
-            {/* KPI Strip */}
             <div className="kpi-grid">
               <div className="kpi-card">
-                <span className="kpi-label">סה"כ חלקות תמרים</span>
-                <span className="kpi-value">{data.summary.totalPlots}</span>
-                <span className="kpi-sub">ב-{data.areas.length} מטעים</span>
-              </div>
-              <div className="kpi-card kpi-under">
-                <span className="kpi-label">משקה פחות מההמלצה</span>
-                <span className="kpi-value">{data.summary.underCount}</span>
-                <span className="kpi-sub">חלקות בחסר השקיה</span>
-              </div>
-              <div className="kpi-card kpi-over">
-                <span className="kpi-label">משקה יותר מההמלצה</span>
-                <span className="kpi-value">{data.summary.overCount}</span>
-                <span className="kpi-sub">חלקות בעודף השקיה</span>
+                <span className="kpi-label">אזורים במעקב</span>
+                <span className="kpi-value">{data.regions.length}</span>
+                <span className="kpi-sub">מסודרים מצפון לדרום</span>
               </div>
               <div className="kpi-card kpi-optimal">
-                <span className="kpi-label">מאוזן / המתנה לייבוש</span>
-                <span className="kpi-value">{data.summary.optimalCount + (data.summary.waitDryCount || 0)}</span>
-                <span className="kpi-sub">
-                  {data.summary.waitDryCount || 0} ממתינות לייבוש • {data.summary.optimalCount} בול בהמלצה
-                </span>
+                <span className="kpi-label">השקיה 1 בשבוע</span>
+                <span className="kpi-value">{data.regions.length - splitCount}</span>
+                <span className="kpi-sub">עד {rules.maxDoseLitersPerTree} ל' לעץ</span>
               </div>
               <div className="kpi-card kpi-cb">
-                <span className="kpi-label">חיישן 60 ס"מ יבש</span>
-                <span className="kpi-value">{data.summary.cbAlertCount}</span>
-                <span className="kpi-sub">מעל {data.config.tensiometerRules.optimalMaxCb} CB (צריך תגבור)</span>
+                <span className="kpi-label">מומלץ לפצל השקיה</span>
+                <span className="kpi-value">{splitCount}</span>
+                <span className="kpi-sub">מעל {rules.maxDoseLitersPerTree} ל' לעץ בשבוע</span>
+              </div>
+              <div className="kpi-card">
+                <span className="kpi-label">מנת יעד ברירת מחדל</span>
+                <span className="kpi-value">{rules.targetDoseLitersPerTree} ל'</span>
+                <span className="kpi-sub">
+                  {((rules.targetDoseLitersPerTree * rules.treesPerDunam) / 1000).toFixed(1)} קוב/דונם ({rules.treesPerDunam} עצים)
+                </span>
               </div>
             </div>
 
-            {/* Filters */}
-            <div className="filters-bar">
-              <div className="filter-group" style={{ flex: '1 1 220px' }}>
-                <Search size={16} color="var(--text-muted)" />
-                <input
-                  className="input"
-                  style={{ width: '100%' }}
-                  placeholder="חיפוש לפי מטע, חלקה, זן או תחנה..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
+            <section className="orchard-card">
+              <div className="orchard-header">
+                <div className="orchard-title-wrap">
+                  <h2 className="orchard-title">המלצת השקיה שבועית לפי אזורים (מצפון לדרום)</h2>
+                  <span className="meta-pill">{dateRangeLabel}</span>
+                </div>
+                <span className="meta-pill">1 מ"מ = 1 קוב לדונם</span>
               </div>
 
-              <div className="filter-group">
-                <label>אזור:</label>
-                <select
-                  className="select"
-                  value={regionFilter}
-                  onChange={(e) => setRegionFilter(e.target.value)}
-                >
-                  <option value="all">כל האזורים</option>
-                  <option value="valley">מטעי הבקעה</option>
-                  <option value="arava">ערבה</option>
-                  <option value="north">הצפון</option>
-                </select>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>אזור ותחנה</th>
+                      <th>התאדות שבועית</th>
+                      <th>מקדם השקיה (Kc)</th>
+                      <th>המלצה שבועית (קוב/דונם)</th>
+                      <th>המלצה שבועית (ליטר לעץ)</th>
+                      <th>המלצת השקיות ומנה</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.regions.map((r, idx) => (
+                      <tr key={r.id}>
+                        <td className="num" style={{ color: 'var(--text-muted)' }}>
+                          {idx + 1}
+                        </td>
+                        <td>
+                          <div className="plot-name" style={{ color: 'var(--orchard)' }}>
+                            {r.name}
+                          </div>
+                          <div className="plot-sub">
+                            תחנת {r.station} • {r.kcProfileLabel} • {r.treesPerDunam} עצים/דונם
+                          </div>
+                        </td>
+
+                        <td className="num">
+                          <div>{r.weeklyEvapMm !== null ? `${r.weeklyEvapMm} מ"מ` : '—'}</div>
+                          {r.validDays < r.totalDays && (
+                            <div className="num-muted">
+                              ({r.validDays}/{r.totalDays} ימים)
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="num">
+                          <div>{r.avgKc.toFixed(2)}</div>
+                          <div className="num-muted">
+                            {r.kcProfile === 'arava' ? 'עשירון' : 'חודשי'}
+                          </div>
+                        </td>
+
+                        <td className="num">
+                          <div className="num-lg" style={{ color: 'var(--primary)' }}>
+                            {r.weeklyM3PerDunam !== null ? `${r.weeklyM3PerDunam} קוב` : '—'}
+                          </div>
+                          <div className="num-muted">לדונם בשבוע</div>
+                        </td>
+
+                        <td className="num">
+                          <div className="num-lg">
+                            {r.weeklyLitersPerTree !== null ? `${r.weeklyLitersPerTree} ל'` : '—'}
+                          </div>
+                          <div className="num-muted">לעץ בשבוע</div>
+                        </td>
+
+                        <td>
+                          {r.shouldSplit ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <span className="badge badge-under_mild" style={{ width: 'fit-content' }}>
+                                <Split size={13} />
+                                לפצל ל-{r.irrigationsPerWeek} השקיות בשבוע
+                              </span>
+                              <div className="num-muted">
+                                מנה להשקיה: <strong>{r.doseLitersPerTree} ל' לעץ</strong> ({r.doseM3PerDunam} קוב/דונם)
+                              </div>
+                            </div>
+                          ) : r.irrigationsPerWeek === 1 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <span className="badge badge-optimal" style={{ width: 'fit-content' }}>
+                                <CheckCircle2 size={13} />
+                                השקיה 1 בשבוע
+                              </span>
+                              <div className="num-muted">
+                                מנה להשקיה: <strong>{r.doseLitersPerTree} ל' לעץ</strong> ({r.doseM3PerDunam} קוב/דונם)
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="badge badge-no_data">{r.scheduleLabel}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-
-              <div className="filter-group">
-                <label>מצב השקיה:</label>
-                <select
-                  className="select"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="all">הכל</option>
-                  <option value="under">פחות מההמלצה (חסר)</option>
-                  <option value="over">יותר מההמלצה (עודף)</option>
-                  <option value="optimal">בול בהמלצה</option>
-                  <option value="wait_dry">המתנה לייבוש — תקין</option>
-                  <option value="cb_alert">חיישן 60 ס"מ יבש (מעל היעד)</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Orchard Tables */}
-            {groupedByOrchard.length === 0 ? (
-              <div className="card empty-state">
-                אין חלקות להצגה לפי הסינון הנוכחי.
-              </div>
-            ) : (
-              groupedByOrchard.map(([areaId, group]) => (
-                <section className="orchard-card" key={areaId}>
-                  <div className="orchard-header">
-                    <div className="orchard-title-wrap">
-                      <h2 className="orchard-title">{group.areaName}</h2>
-                      <span className="meta-pill">{group.regionLabel}</span>
-                      <span className="meta-pill meta-pill-station">
-                        <CloudSun size={13} />
-                        תחנת {group.station}
-                        {group.evapMm !== null ? ` • ${group.evapMm} מ"מ/שבוע` : ''}
-                      </span>
-                      <span className="meta-pill">{group.kcProfileLabel}</span>
-                    </div>
-                    <span className="meta-pill">{group.plots.length} חלקות</span>
-                  </div>
-
-                  <div className="table-scroll">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>חלקה</th>
-                          <th>המלצת בסיס</th>
-                          <th>חיישן 60 ס"מ</th>
-                          <th>המלצה מתוקנת</th>
-                          <th>השקיה בפועל</th>
-                          <th>השוואה ופער</th>
-                          <th>סטטוס וניתוח</th>
-                          <th>פעולות</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {group.plots.map((p) => {
-                          const ratio =
-                            p.recommendedWeeklyMm && p.recommendedWeeklyMm > 0
-                              ? Math.min(150, Math.round((p.actualWeeklyMm / p.recommendedWeeklyMm) * 100))
-                              : 0;
-                          return (
-                            <tr key={`${p.areaId}-${p.plotId}`}>
-                              <td>
-                                <div className="plot-name">{p.plotName}</div>
-                                <div className="plot-sub">
-                                  {p.variety}
-                                  {p.areaDunam > 0 ? ` • ${p.areaDunam} דונם` : ''}
-                                  {` • Kc ${p.avgKc}`}
-                                </div>
-                                {(p.valveWarning || p.tensiometerWarning) && (
-                                  <div className="warn-icon-row">
-                                    {p.valveWarning && (
-                                      <span className="mini-warn" title={p.valveWarning.detail}>
-                                        <AlertTriangle size={11} /> מגוף לא משדר
-                                      </span>
-                                    )}
-                                    {p.tensiometerWarning && (
-                                      <span className="mini-warn" title={p.tensiometerWarning.detail}>
-                                        <AlertTriangle size={11} /> חיישן קרקע
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-                              </td>
-
-                              <td className="num">
-                                <div>{p.baseWeeklyMm !== null ? `${p.baseWeeklyMm} מ"מ` : '—'}</div>
-                                <div className="num-muted">פנמן × מקדם</div>
-                              </td>
-
-                              <td>
-                                <span className={`cb-chip cb-${p.soilStatus}`}>
-                                  <Gauge size={13} />
-                                  {p.cb60 !== null ? `${p.cb60} CB` : 'אין חיישן'}
-                                </span>
-                                {p.cb60 !== null && (
-                                  <div className="plot-sub">
-                                    {!p.isExact60Depth && p.cbUsedDepth ? `עומק ${p.cbUsedDepth} ס"מ • ` : ''}
-                                    <span
-                                      className={`adj-tag ${
-                                        p.adjustmentPct > 0
-                                          ? 'adj-pos'
-                                          : p.adjustmentPct < 0
-                                          ? 'adj-neg'
-                                          : 'adj-zero'
-                                      }`}
-                                    >
-                                      {p.adjustmentPct === -100
-                                        ? 'עצור השקיה'
-                                        : p.adjustmentPct > 0
-                                        ? `+${p.adjustmentPct}%`
-                                        : `${p.adjustmentPct}%`}
-                                    </span>
-                                  </div>
-                                )}
-                              </td>
-
-                              <td className="num">
-                                <div className="num-lg" style={{ color: p.recommendedWeeklyMm === 0 ? '#00695c' : 'var(--primary)' }}>
-                                  {p.recommendedWeeklyMm !== null ? `${p.recommendedWeeklyMm} מ"מ` : '—'}
-                                </div>
-                                <div className="num-muted">
-                                  {p.recommendedWeeklyMm === 0 && p.adjustmentPct === -100
-                                    ? `המתן לייבוש (~${data.config.tensiometerRules.targetCb} CB)`
-                                    : p.recommendedTotalM3 !== null
-                                    ? `${p.recommendedTotalM3} קוב לחלקה`
-                                    : p.recommendedDailyMm !== null
-                                    ? `${p.recommendedDailyMm} מ"מ/יום`
-                                    : ''}
-                                </div>
-                              </td>
-
-                              <td className="num">
-                                <div className="num-lg">{p.actualWeeklyMm} מ"מ</div>
-                                <div className="num-muted">
-                                  {p.actualTotalM3 !== null ? `${p.actualTotalM3} קוב` : '7 ימים אחרונים'}
-                                </div>
-                              </td>
-
-                              <td>
-                                <div className="compare-bar-wrap">
-                                  <div className="num" style={{ fontSize: '0.82rem' }}>
-                                    {p.status === 'wait_dry'
-                                      ? 'לא הושקה (תקין)'
-                                      : p.diffMm !== null
-                                      ? `${p.diffMm > 0 ? '+' : ''}${p.diffMm} מ"מ${
-                                          p.recommendedWeeklyMm && p.recommendedWeeklyMm > 0
-                                            ? ` (${p.diffPct! > 0 ? '+' : ''}${p.diffPct}%)`
-                                            : ' (עודף)'
-                                        }`
-                                      : '—'}
-                                  </div>
-                                  <div className="compare-bar-track">
-                                    <div
-                                      className="compare-bar-fill"
-                                      style={{
-                                        width: `${p.status === 'wait_dry' ? 100 : p.recommendedWeeklyMm === 0 && p.actualWeeklyMm > 0 ? 100 : Math.min(100, ratio)}%`,
-                                        background: barColor(p.status),
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              </td>
-
-                              <td>
-                                <span className={`badge badge-${p.status}`}>{p.statusLabel}</span>
-                              </td>
-
-                              <td>
-                                <div style={{ display: 'flex', gap: 6 }}>
-                                  <button
-                                    className="btn btn-sm btn-primary"
-                                    onClick={() => setSelectedPlot(p)}
-                                  >
-                                    פירוט
-                                  </button>
-                                  <a
-                                    className="btn btn-sm"
-                                    href={data.phytech.webUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title="פתח בדשבורד פיטק"
-                                  >
-                                    <ExternalLink size={13} />
-                                  </a>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              ))
-            )}
+            </section>
           </>
         ) : data && tab === 'evaporation' ? (
           <EvaporationTab
@@ -481,21 +262,12 @@ export function App() {
         ) : data && tab === 'settings' ? (
           <SettingsTab
             config={data.config}
-            areas={data.areas}
+            areas={[]}
             stations={data.evaporation.stationOrder}
             onSaved={() => loadData(false)}
           />
         ) : null}
       </main>
-
-      {selectedPlot && data && (
-        <PlotDetailDrawer
-          plot={selectedPlot}
-          phytechWebUrl={data.phytech.webUrl}
-          targetCb={data.config.tensiometerRules.targetCb}
-          onClose={() => setSelectedPlot(null)}
-        />
-      )}
     </div>
   );
 }

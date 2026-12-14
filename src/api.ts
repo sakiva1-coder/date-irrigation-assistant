@@ -1,4 +1,13 @@
-import type { AssistantConfig, DashboardResponse, PlotTensiometerDetail } from './types';
+import type { AssistantConfig, DashboardResponse, PlotTensiometerDetail, RegionsResponse } from './types';
+
+export async function fetchRegions(refresh = false): Promise<RegionsResponse> {
+  const url = refresh ? '/api/regions?refresh=1' : '/api/regions';
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`שגיאה בטעינת נתוני האזורים (HTTP ${res.status})`);
+  }
+  return res.json();
+}
 
 export async function fetchDashboard(refresh = false): Promise<DashboardResponse> {
   const url = refresh ? '/api/dashboard?refresh=1' : '/api/dashboard';
