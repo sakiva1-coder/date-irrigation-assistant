@@ -244,7 +244,8 @@ export async function getEvaporationRange(daysCount = 7, forceRefresh = false) {
 
   const daysToFetch = dates.filter((dateStr) => {
     const existing = cache.days[dateStr] || {};
-    return forceRefresh || (!isDayComplete(existing) && staleCache) || Object.keys(existing).length === 0;
+    if (isDayComplete(existing)) return false; // Never re-fetch days that already have all 9 stations
+    return forceRefresh || staleCache || Object.keys(existing).length === 0;
   });
 
   if (daysToFetch.length > 0) {

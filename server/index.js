@@ -195,4 +195,10 @@ app.listen(PORT, () => {
   getEvaporationRange(7, false).catch((err) =>
     console.warn('[startup] evap pre-warm failed:', err?.message || err)
   );
+  // Daily background sync (every 6 hours) so missing/new days are filled even without opening the site
+  setInterval(() => {
+    getEvaporationRange(7, false).catch((err) =>
+      console.warn('[scheduler] daily evap sync failed:', err?.message || err)
+    );
+  }, 6 * 60 * 60 * 1000);
 });
