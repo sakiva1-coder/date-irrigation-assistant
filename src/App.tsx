@@ -242,10 +242,14 @@ export function App() {
                                 </td>
 
                                 <td className="num">
-                                  <div>{r.weeklyEvapMm !== null ? `${r.weeklyEvapMm} מ"מ` : '—'}</div>
-                                  {r.dailyAvgEvapMm !== null && r.dailyAvgEvapMm !== undefined && (
+                                  <div>
+                                    {r.dailyAvgEvapMm !== null && r.dailyAvgEvapMm !== undefined
+                                      ? `${r.dailyAvgEvapMm.toFixed(1)} מ"מ/יום`
+                                      : '—'}
+                                  </div>
+                                  {r.validDays < r.totalDays && (
                                     <div className="num-muted">
-                                      ממוצע: {r.dailyAvgEvapMm.toFixed(1)} מ"מ/יום
+                                      ({r.validDays}/{r.totalDays} ימים)
                                     </div>
                                   )}
                                 </td>
