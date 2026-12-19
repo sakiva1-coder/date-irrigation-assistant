@@ -248,11 +248,6 @@ export function App() {
                                       ממוצע: {r.dailyAvgEvapMm.toFixed(1)} מ"מ/יום
                                     </div>
                                   )}
-                                  {r.validDays < r.totalDays && (
-                                    <div className="num-muted">
-                                      ({r.validDays}/{r.totalDays} ימים)
-                                    </div>
-                                  )}
                                 </td>
 
                                 <td className="num">
