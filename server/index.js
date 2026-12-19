@@ -211,7 +211,7 @@ app.listen(PORT, () => {
   );
   // Daily background sync (every 6 hours) so missing/new days are filled even without opening the site
   setInterval(() => {
-    getEvaporationRange(7, false).catch((err) =>
+    getEvaporationRange(7, true).catch((err) =>
       console.warn('[scheduler] daily evap sync failed:', err?.message || err)
     );
   }, 6 * 60 * 60 * 1000);

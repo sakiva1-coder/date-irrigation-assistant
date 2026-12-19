@@ -179,7 +179,9 @@ async function fetchMopEvapForDate(stationNum, dateStr, force = false) {
   const endParam = `${end.getUTCDate()}/${end.getUTCMonth() + 1}/${end.getUTCFullYear()}`;
   const key = `mop${stationNum}_${endParam}`;
 
-  let week = force ? null : mopWeekMemoryCache.get(key);
+  const cachedMop = force ? null : mopWeekMemoryCache.get(key);
+  let week =
+    cachedMop && Date.now() - cachedMop.ts < 10 * 60 * 1000 ? cachedMop.week : null;
   if (!week) {
     try {
       const body = new URLSearchParams({
@@ -205,7 +207,7 @@ async function fetchMopEvapForDate(stationNum, dateStr, force = false) {
       const html = new TextDecoder('windows-1255').decode(buf);
       week = parseMopWeekHtml(html);
       if (week) {
-        mopWeekMemoryCache.set(key, week);
+        mopWeekMemoryCache.set(key, { week, ts: Date.now() });
       }
     } catch (err) {
       console.warn(`[evap] MOP fetch failed for station ${stationNum} (${dateStr}):`, err?.message || err);
