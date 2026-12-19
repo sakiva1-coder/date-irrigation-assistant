@@ -134,6 +134,7 @@ export interface RegionRecommendation {
   targetDoseLiters: number;
   maxDoseLiters: number;
   weeklyEvapMm: number | null;
+  dailyAvgEvapMm?: number | null;
   validDays: number;
   totalDays: number;
   avgKc: number;

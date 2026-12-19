@@ -480,6 +480,7 @@ export function buildRegionsSummary(evapData, config) {
       targetDoseLiters,
       maxDoseLiters,
       weeklyEvapMm,
+      dailyAvgEvapMm: stationSummary?.dailyAvgMm ?? null,
       validDays: stationSummary?.validDays ?? 0,
       totalDays,
       avgKc,
