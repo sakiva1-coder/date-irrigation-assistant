@@ -6,7 +6,9 @@ import { getEvaporationRange } from './evaporationService.js';
 import { fetchPhytechDatePlots, fetchPhytechPlotTensiometer } from './phytechService.js';
 import { week, plan } from './weeklyPlan.js';
 
-const directory = fileURLToPath(new URL('../data/weekly-history/', import.meta.url));
+const directory = process.env.DATA_DIR
+  ? path.join(process.env.DATA_DIR, 'weekly-history')
+  : fileURLToPath(new URL('../data/weekly-history/', import.meta.url));
 function extend(plot, detail, w) {
   if (!/^\d+$/.test(plot.areaId) || !/^\d+$/.test(plot.plotId)) return detail;
   const file = path.join(directory, plot.areaId + '-' + plot.plotId + '.json');

@@ -10,7 +10,7 @@ import {
 } from '../data/defaultConfig.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.resolve(__dirname, '..', 'data');
+const dataDir = process.env.DATA_DIR || path.resolve(__dirname, '..', 'data');
 const configPath = path.join(dataDir, 'config.json');
 
 export function readConfig() {

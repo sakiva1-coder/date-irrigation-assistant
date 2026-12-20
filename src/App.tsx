@@ -37,7 +37,13 @@ export function App() {
 
   const loadData = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
-    else setLoading(true);
+    else {
+      try {
+        if (!localStorage.getItem(CACHE_KEY)) setLoading(true);
+      } catch {
+        setLoading(true);
+      }
+    }
     setError(null);
     try {
       const res = await fetchRegions(force);

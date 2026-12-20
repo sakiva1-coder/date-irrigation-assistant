@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { AWS_STATIONS, MOP_STATIONS, ALL_STATIONS } from '../data/defaultConfig.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const cachePath = path.resolve(__dirname, '..', 'data', 'evaporation-cache.json');
+const dataDir = process.env.DATA_DIR || path.resolve(__dirname, '..', 'data');
+const cachePath = path.join(dataDir, 'evaporation-cache.json');
 
 const AWS_ENDPOINT =
   'https://uny9pigfrl.execute-api.eu-north-1.amazonaws.com/Observation/daily_summary/get-data';
