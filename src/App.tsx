@@ -1,3 +1,4 @@
+import { regionGroups } from './regionGroups';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Droplets,
@@ -212,11 +213,7 @@ export function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {[
-                      { title: 'צפון', ids: ['eden'] },
-                      { title: 'בקעה', ids: ['argaman', 'gilgal', 'yanshuf', 'beit_haarava'] },
-                      { title: 'ערבה', ids: ['sdom', 'hatzeva', 'paran', 'eilat'] },
-                    ].map((group) => {
+                    {regionGroups.map((group) => {
                       const groupRegions = group.ids
                         .map((id) => data.regions.find((r) => r.id === id))
                         .filter((r): r is NonNullable<typeof r> => Boolean(r));

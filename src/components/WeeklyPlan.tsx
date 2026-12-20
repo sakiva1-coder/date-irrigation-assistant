@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
+import { regionGroups } from '../regionGroups';
+import { decide, type Evidence } from '../decision';
 import './weekly.css';
 
 type Num = number | null;
@@ -14,7 +16,7 @@ type EventRow = {
   et: Num;
   rain: boolean;
 };
-type Plot = {
+type Plot = Omit<Evidence, 'events'> & {
   previous?: { total: number; count: Num; pct: number; target: number } | null;
   id: string;
   name: string;
@@ -58,17 +60,24 @@ type Report = {
 };
 const day = (s: string) => s.slice(5, 10).split('-').reverse().join('/');
 const interval = (ds: string[]) => day(ds[0]) + ' – ' + day(ds[6]);
-const needs = (p: Plot) => p.warnings.length > 0;
-const action = (p: Plot) => !!(p.pct || p.split || p.forecastRain || p.opening === 'הגיע ליעד');
-const rank = (p: Plot) => (needs(p) ? 1 : action(p) ? 0 : 2);
-
+const order = regionGroups.flatMap((group) => group.ids);
+const groupName = (p: Plot) =>
+  regionGroups.find((group) => group.ids.includes(p.regionId ?? ''))?.title ?? 'ללא שיוך';
+const plotName = (p: Plot) =>
+  p.sourceName && p.name.indexOf(p.sourceName) < 0 && p.sourceName === 'נערן'
+    ? 'נערן · ' + p.name.split(' · ').pop()
+    : p.name;
+const index = (p: Plot) =>
+  order.includes(p.regionId ?? '') ? order.indexOf(p.regionId!) : order.length;
 export function WeeklyPlan({ revision }: { revision: number }) {
   const [data, setData] = useState<Report>();
   const [error, setError] = useState('');
   const [filter, setFilter] = useState(0);
+  const [meters, setMeters] = useState<Record<string, string>>({});
   const [query, setQuery] = useState('');
   useEffect(() => {
     const ctrl = new AbortController();
+    setMeters({});
     setData(undefined);
     setError('');
     fetch('/api/weekly-plan' + (revision ? '?refresh=1' : ''), { signal: ctrl.signal })
@@ -91,16 +100,24 @@ export function WeeklyPlan({ revision }: { revision: number }) {
         {error || 'מנתח את ההשקיות ותגובת הקרקע בכל חלקה. הטעינה הראשונה עשויה להימשך כמה דקות…'}
       </div>
     );
-  const all = data.plots;
+  const all = data.plots.map((p) => {
+    const input = meters[p.id];
+    const meter =
+      input?.trim() && Number.isFinite(Number(input)) && Number(input) >= 0 ? Number(input) : undefined;
+    return { p, advice: decide(p, meter), manual: meter != null };
+  });
   const groups = [
     all,
-    all.filter((p) => !needs(p) && action(p)),
-    all.filter(needs),
-    all.filter((p) => p.pct !== 0),
+    ...['open', 'wait', 'check', 'done'].map((k) => all.filter((x) => x.advice.kind === k)),
   ];
   const rows = groups[filter]
-    .filter((p) => (p.name + ' ' + p.station).includes(query.trim()))
-    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'he', { numeric: true }));
+    .filter(({ p }) =>
+      (p.name + ' ' + p.sourceName + ' ' + p.station + ' ' + groupName(p)).includes(query.trim()),
+    )
+    .sort(
+      ({ p: a }, { p: b }) =>
+        index(a) - index(b) || plotName(a).localeCompare(plotName(b), 'he', { numeric: true }),
+    );
   return (
     <section className="weekly">
       <div className="wp-head">
@@ -128,152 +145,200 @@ export function WeeklyPlan({ revision }: { revision: number }) {
         </label>
       </div>
       <div className="wp-filters">
-        {['כל החלקות', 'לתשומת לב', 'לבדיקה', 'שינוי כמות'].map((s, i) => (
+        {['כל החלקות', 'פתיחה היום בכפוף לאימות', 'להמתין', 'בדיקת שטח', 'הושלמו'].map((s, i) => (
           <button key={s} aria-pressed={i === filter} onClick={() => setFilter(i)}>
             {s} · {groups[i].length}
           </button>
         ))}
       </div>
       <p>
-        תכנון ניסיוני בלבד. הכמות היא לשבוע מלא, כולל מה שכבר ניתן. לפני ביצוע יש לבדוק גשם, מליחות,
-        שטיפות וסגירה לפני גדיד.
+        מנות במ״ק לדונם. כשחסר דיווח ביצוע, הזן את הכמות מהמד בפירוט החלקה לחישוב היתרה. לפני שינוי יש
+        לוודא שאין שטיפה או סגירה מתוכננת.
       </p>
       {data.archiveError && (
         <p role="alert">שמירת ההיסטוריה נכשלה בחלק מהחלקות. מוצגים הנתונים הזמינים מפיטק.</p>
       )}
       {!rows.length && <p>אין חלקות להצגה בבחירה הנוכחית.</p>}
-      {rows.map((p) => (
-        <details className="wp-row" key={p.id}>
-          <summary>
-            <div>
-              <strong>{p.name}</strong>
-              <small>
-                {p.station} · ביטחון {p.confidence}
-              </small>
+      {rows.map(({ p, advice: a, manual }, i) => (
+        <Fragment key={p.id}>
+          {(!i || groupName(rows[i - 1].p) !== groupName(p)) && (
+            <h3 className="wp-zone">{groupName(p)}</h3>
+          )}
+          {(!i || rows[i - 1].p.station !== p.station) && (
+            <div className="wp-station">
+              תחנת {p.station} · {p.etDays} מתוך 7 ימי התאדות
             </div>
-            <div>
-              <small>בפועל בשבוע שעבר</small>
-              {p.actual ?? '—'}
-            </div>
-            <div>
-              <small>בסיס אזורי</small>
-              {p.base ?? '—'}
-            </div>
-            <div className="wp-total">
-              <small>{needs(p) ? 'בסיס בלבד' : 'סך שבועי'}</small>
-              {p.total ?? '—'}{' '}
-              {p.pct !== 0 && (
-                <bdi>
-                  ({p.pct > 0 ? '+' : ''}
-                  {p.pct}%)
-                </bdi>
-              )}
-            </div>
-            <div>
-              <small>השקיות × מנה</small>
-              {p.count ? (
-                <bdi dir="ltr">
-                  {p.count} × {p.dose}
-                </bdi>
-              ) : (
-                '—'
-              )}
-            </div>
-            <div>
-              <small>פתיחה קרובה</small>
-              {p.opening}
-            </div>
-            <ChevronDown size={18} />
-            <span className={'wp-reason r' + rank(p)}>
-              {p.reason}
-              {p.split && needs(p) ? ' · תנודה גדולה, לבדוק אפשרות לפיצול' : ''}
-            </span>
-          </summary>
-          <div className="wp-body">
-            {p.warnings.length > 0 && <strong>{p.warnings.join(' · ')}</strong>}
-            <p>
-              בעומק {p.depth} ס״מ נמדדו {p.cb ?? '—'} סנטיבר{' '}
-              {p.ts && (
-                <bdi>
-                  {day(p.ts)} {p.ts.slice(11)}
-                </bdi>
-              )}{' '}
-              · יעד {p.target} · שינוי ב־24 שעות <bdi>{p.rate ?? '—'}</bdi> סנטיבר
-            </p>
-            <p>
-              הבסיס חושב לפי {p.etDays} ימי התאדות ומקדמי השבוע הקרוב. מתחילת השבוע דווחו{' '}
-              {p.delivered ?? '—'} מ״ק לדונם.
-            </p>
-            {p.forecastRain && <p>צפוי גשם בטווח התחזית הזמין. יש לבדוק את ההרטבה בפועל לפני הפתיחה.</p>}
-            <h3>השקיות בשבוע הקודם</h3>
-            {p.events.length ? (
-              <div className="wp-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>תחילת השקיה</th>
-                      <th>מ״ק לדונם</th>
-                      <th>{p.depth} ס״מ לפני / מינימום</th>
-                      <th>{p.deep ?? '—'} ס״מ לפני / מינימום</th>
-                      <th>שעות עד היעד</th>
-                      <th>התאדות עד היעד (מ״מ)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.events.map((e) => (
-                      <tr key={e.ts}>
-                        <td>
-                          <bdi>
-                            {day(e.ts)} {e.ts.slice(11)}
-                          </bdi>{' '}
-                          {e.rain ? '· גשם' : ''}
-                        </td>
-                        <td>{e.mm ?? '—'}</td>
-                        <td>
-                          {e.pre ?? '—'} / {e.low ?? '—'}
-                        </td>
-                        <td>
-                          {e.deepPre ?? '—'} / {e.deepLow ?? '—'}
-                        </td>
-                        <td>{e.hours ?? '—'}</td>
-                        <td>{e.et ?? '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          )}
+          <details className={'wp-row ' + a.kind}>
+            <summary>
+              <div className="wp-name">
+                <strong>{plotName(p)}</strong>
+                <small>{p.ts ? 'עדכון חיישן ' + day(p.ts) + ' ' + p.ts.slice(11) : 'ללא קריאה'}</small>
               </div>
-            ) : (
-              <p>לא זוהתה פתיחת מגוף בשעות המדווחות.</p>
-            )}
-            <small>
-              מינימום ב־12 שעות מסיום ההשקיה. הכמות לפי דיווח יומי, ללא חלוקה בין פתיחות באותו יום. קו
-              מציין נתון חסר או יעד שטרם נצפה.
-            </small>
-            <h3>מה השתנה בחלקה?</h3>
-            {p.previous && (
+              <div className="wp-action">
+                <strong>{a.title}</strong>
+                <span>{a.next}</span>
+              </div>
+              <div>
+                <small>שבוע שעבר</small>
+                {p.actual ?? 'לא דווח'}
+              </div>
+              <div>
+                <small>{p.total == null ? 'אומדן אזורי בלבד' : 'תכנון שבועי'}</small>
+                {p.total ?? p.reference ?? '—'}{' '}
+                {p.pct !== 0 && (
+                  <bdi>
+                    ({p.pct > 0 ? '+' : ''}
+                    {p.pct}%)
+                  </bdi>
+                )}
+              </div>
+              <div>
+                <small>{manual ? 'לפי המד' : 'ניתן השבוע'}</small>
+                {a.given ?? 'לא דווח'}
+              </div>
+              <div className="wp-total">
+                <small>נותר השבוע</small>
+                {p.total == null ? 'חסרה התאדות' : (a.left ?? 'הזן ביצוע בפירוט')}
+              </div>
+              <ChevronDown size={18} />
+              <div className="wp-evidence">
+                <span>
+                  {a.why}
+                  {a.why && a.previous ? ' · ' : ''}
+                  {a.previous} {a.splitNote} {a.adjustment} {a.missing}
+                </span>
+                {a.qtyText && (
+                  <b>
+                    {a.given == null ? 'תכנון אם טרם השקית' : 'חלוקת היתרה'} · {a.qtyText}
+                  </b>
+                )}
+              </div>
+              {(a.kind === 'open' || p.valveIssue) && (
+                <small className="wp-alert">
+                  {a.kind === 'open' ? a.rainCheck : ''}{' '}
+                  {p.valveIssue && p.cb != null ? 'להצליב את דיווח המגוף עם מד המים.' : ''}
+                </small>
+              )}
+            </summary>
+            <div className="wp-body">
+              <div className="wp-meter">
+                <label>
+                  כמה מ״ק לדונם נתת מתחילת השבוע?{' '}
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder="כולל היום"
+                    value={meters[p.id] ?? ''}
+                    onChange={(e) => {
+                      setMeters({ ...meters, [p.id]: e.target.value });
+                      if (filter) setFilter(0);
+                    }}
+                  />
+                </label>
+                <button type="button" onClick={() => setMeters({ ...meters, [p.id]: '' })}>
+                  חזרה לפיטק
+                </button>
+                <span aria-live="polite">
+                  {Number(meters[p.id]) < 0
+                    ? 'יש להזין ערך חיובי או אפס'
+                    : manual && a.left != null
+                      ? 'נותרו ' + a.left + ' מ״ק לדונם. ' + a.qtyText
+                      : 'החישוב זמני עד לרענון, ללא שינוי בבקר'}
+                </span>
+              </div>
               <p>
-                בהמלצה הראשונה של יום ראשון שעבר הוצעו {p.previous.total} מ״ק לדונם ב־
-                {p.previous.count ?? '—'} השקיות. בפועל דווחו {p.actual ?? '—'} מ״ק לדונם וזוהו{' '}
-                {p.events.length} פתיחות.
+                ביטחון {p.confidence} · {p.name} · {p.station} · {p.reason} {a.rainCheck}
               </p>
-            )}
-            <p>
-              פתיחות בטווח היעד מתוך פתיחות שנמדדו · בשבוע הקודם <bdi>{p.scoreNow ?? '—'}</bdi> · שבוע
-              לפניו <bdi>{p.priorScore ?? '—'}</bdi>
-            </p>
-            <p>
-              {p.historyDays} ימי היסטוריה · {p.cycles} השקיות עם תגובה מדודה · חציון זמן חזרה ליעד{' '}
-              {p.typical ?? '—'} שעות · חציון התאדות מצטברת {p.typicalEt ?? '—'} מ״מ
-            </p>
-            <p>
-              {p.useHistory
-                ? 'מועד הפתיחה משקלל גם מנות דומות בעבר.'
-                : 'מועד משוער מבוסס על קצב ההתייבשות ביממה האחרונה.'}{' '}
-              יש לאמת מול קריאה עדכנית.
-            </p>
-            <strong>לבדיקה בשבוע הבא · {p.check}</strong>
-          </div>
-        </details>
+              {p.warnings.length > 0 && <strong>{p.warnings.join(' · ')}</strong>}
+              <p>
+                בעומק {p.depth} ס״מ נמדדו {p.cb ?? '—'} סנטיבר{' '}
+                {p.ts && (
+                  <bdi>
+                    {day(p.ts)} {p.ts.slice(11)}
+                  </bdi>
+                )}{' '}
+                · יעד {p.target} · שינוי ב־24 שעות <bdi>{p.rate ?? '—'}</bdi> סנטיבר
+              </p>
+              <p>
+                מנת הבסיס {p.base ?? 'לא נקבעה'} לפי {p.etDays} ימי התאדות ומקדמי השבוע הקרוב. מתחילת
+                השבוע דווחו {p.delivered ?? '—'} מ״ק לדונם.
+              </p>
+              {p.forecastRain && (
+                <p>צפוי גשם בטווח התחזית הזמין. יש לבדוק את ההרטבה בפועל לפני הפתיחה.</p>
+              )}
+              <h3>השקיות בשבוע הקודם</h3>
+              {p.events.length ? (
+                <div className="wp-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>תחילת השקיה</th>
+                        <th>מ״ק לדונם</th>
+                        <th>{p.depth} ס״מ לפני / מינימום</th>
+                        <th>{p.deep ?? '—'} ס״מ לפני / מינימום</th>
+                        <th>שעות עד היעד</th>
+                        <th>התאדות עד היעד (מ״מ)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {p.events.map((e) => (
+                        <tr key={e.ts}>
+                          <td>
+                            <bdi>
+                              {day(e.ts)} {e.ts.slice(11)}
+                            </bdi>{' '}
+                            {e.rain ? '· גשם' : ''}
+                          </td>
+                          <td>{e.mm ?? '—'}</td>
+                          <td>
+                            {e.pre ?? '—'} / {e.low ?? '—'}
+                          </td>
+                          <td>
+                            {e.deepPre ?? '—'} / {e.deepLow ?? '—'}
+                          </td>
+                          <td>{e.hours ?? '—'}</td>
+                          <td>{e.et ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p>לא זוהתה פתיחת מגוף בשעות המדווחות.</p>
+              )}
+              <small>
+                מינימום ב־12 שעות מסיום ההשקיה. הכמות לפי דיווח יומי, ללא חלוקה בין פתיחות באותו יום. קו
+                מציין נתון חסר או יעד שטרם נצפה.
+              </small>
+              <h3>מה השתנה בחלקה?</h3>
+              {p.previous && (
+                <p>
+                  בהמלצה הראשונה של יום ראשון שעבר הוצעו {p.previous.total} מ״ק לדונם ב־
+                  {p.previous.count ?? '—'} השקיות. בפועל דווחו {p.actual ?? '—'} מ״ק לדונם וזוהו{' '}
+                  {p.events.length} פתיחות.
+                </p>
+              )}
+              <p>
+                פתיחות בטווח היעד מתוך פתיחות שנמדדו · בשבוע הקודם <bdi>{p.scoreNow ?? '—'}</bdi> · שבוע
+                לפניו <bdi>{p.priorScore ?? '—'}</bdi>
+              </p>
+              <p>
+                {p.historyDays} ימי היסטוריה · {p.cycles} השקיות עם תגובה מדודה · חציון זמן חזרה ליעד{' '}
+                {p.typical ?? '—'} שעות · חציון התאדות מצטברת {p.typicalEt ?? '—'} מ״מ
+              </p>
+              <p>
+                {p.useHistory
+                  ? 'מועד הפתיחה משקלל גם מנות דומות בעבר.'
+                  : 'מועד משוער מבוסס על קצב ההתייבשות ביממה האחרונה.'}{' '}
+                יש לאמת מול קריאה עדכנית.
+              </p>
+              <strong>לבדיקה בשבוע הבא · {p.check}</strong>
+            </div>
+          </details>
+        </Fragment>
       ))}
     </section>
   );

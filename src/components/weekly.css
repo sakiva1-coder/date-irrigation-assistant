@@ -132,3 +132,120 @@
     width: 100%;
   }
 }
+.wp-zone {
+  color: white;
+  background: var(--primary-dark);
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 1rem;
+  margin-top: 16px !important;
+}
+.wp-station {
+  color: var(--primary-dark);
+  font-weight: 700;
+  padding: 5px 3px;
+}
+.wp-row {
+  --tone: #815310;
+  --tint: #fff6df;
+  border-right: 4px solid var(--tone);
+}
+.wp-row.open {
+  --tone: #a1370c;
+  --tint: #fff0e7;
+}
+.wp-row.wait {
+  --tone: #175484;
+  --tint: #edf6ff;
+}
+.wp-row.done {
+  --tone: #136141;
+  --tint: #ebf7ee;
+}
+.wp-row summary {
+  grid-template-columns: 1.45fr 3.1fr repeat(4, minmax(90px, 1fr)) 18px;
+  gap: 10px 16px;
+  padding: 12px 16px;
+}
+.wp-name strong {
+  font-size: 1.05rem;
+}
+.wp-action strong {
+  color: var(--tone);
+  font-size: 1.06rem;
+  display: block;
+}
+.wp-action span,
+.wp-evidence {
+  font-weight: 450;
+  font-size: 0.93rem;
+}
+.wp-evidence,
+.wp-meter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  border-radius: 7px;
+  padding: 7px 12px;
+}
+.wp-evidence,
+.wp-alert {
+  grid-column: 1/-1;
+}
+.wp-evidence {
+  background: var(--tint);
+  justify-content: space-between;
+}
+.wp-evidence b {
+  color: var(--tone);
+}
+.wp-alert:empty {
+  display: none;
+}
+.wp-meter {
+  background: var(--bg);
+  margin-bottom: 10px;
+}
+.wp-meter input,
+.wp-meter button {
+  padding: 7px;
+  border: 1px solid #b3c9bb;
+  border-radius: 6px;
+  background: white;
+}
+.wp-meter input {
+  width: 105px;
+}
+.wp-meter button {
+  cursor: pointer;
+  color: var(--primary-dark);
+}
+@media (max-width: 1080px) {
+  .wp-row summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: relative;
+    gap: 10px;
+    padding: 12px;
+  }
+  .wp-name,
+  .wp-action {
+    grid-column: 1/-1;
+  }
+  .wp-name {
+    padding-left: 24px;
+  }
+  .wp-row summary svg {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+  }
+}
+@media (max-width: 570px) {
+  .wp-row summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wp-row small {
+    font-size: 0.8rem;
+  }
+}

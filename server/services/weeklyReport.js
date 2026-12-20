@@ -74,6 +74,7 @@ async function build(w, config) {
       const row = plan(
         {
           ...p,
+          sourceAreaName:p.areaName,
           areaName: source.customNames.areas?.[p.areaId] || p.areaName,
           plotName: source.customNames.plots?.[p.plotId] || p.plotName,
         },

@@ -113,6 +113,7 @@ export function plan(plot, detail, weather, config, w, nowHour) {
     (d) => d > depth && points.some((p) => p.h >= w.start - 168 && valid(p['d_' + d])),
   );
   const deepKey = 'd_' + deep;
+  const deepLast = points.findLast((p) => valid(p[deepKey]) && nowHour - p.h <= 6);
   const history = cycles(points, daily, key, deepKey, target);
   const events = history.filter((e) => e.start >= w.start - 168 && e.start < w.start);
   const usable = events.filter(
@@ -239,7 +240,41 @@ export function plan(plot, detail, weather, config, w, nowHour) {
     : usable.length >= 2 && !rain && et.length === 7 && w.past.every((d) => valid(daily[d]?.rainMm))
       ? 'גבוהה'
       : 'בינונית';
+  const todayRain = w.dates.some((d) => d <= w.today && daily[d]?.rainMm > 0);
+  const rainUnknown = w.past.some((d) => !valid(daily[d]?.rainMm)) || !valid(daily[w.today]?.rainMm);
+  const sensor = detail?.tensiometerWarning || plot.tensiometerWarning;
+  const reference = et.length
+    ? round((sum(et) / et.length) * sum(w.dates.map((d) => getKcForDate(d, profile, config))))
+    : null;
+  const maxDose = (rates.maxDoseLitersPerTree * rates.treesPerDunam) / 1000;
+  const targetDose = (rates.targetDoseLitersPerTree * rates.treesPerDunam) / 1000;
+  const active =
+    points.findLast((p) => valid(p.irrigationPulse) && nowHour - p.h <= 2)?.irrigationPulse === 1;
+  const latest = history.at(-1);
   return {
+    regionId: reg?.id,
+    reference,
+    maxDose,
+    targetDose,
+    sourceName: detail?.plot?.areaName || plot.sourceAreaName || plot.areaName,
+    sensorNote: sensor?.summary || sensor?.title || null,
+    sensorFault:
+      !!sensor &&
+      (sensor.severity === 'critical' ||
+        !sensor.items?.length ||
+        sensor.items.some((i) => i.type !== 'hydraulic_inversion' && i.title?.includes(String(depth)))),
+    stale: !last || nowHour - last.h > 6,
+    deepCb: deepLast?.[deepKey] ?? null,
+    coverage: past.filter((p) => valid(p[key])).length,
+    valveIssue: warnings.some((s) => s.includes('מגוף')),
+    todayRain,
+    rainUnknown,
+    rain,
+    active,
+    recentlyWatered: !!latest && nowHour - latest.end < 12,
+    completed: history.filter((e) => e.start >= w.start && e.end <= nowHour && e.mm > 0.5).length,
+    wetCount: wet.length,
+    dryCount: dry.length,
     id: plot.areaId + '-' + plot.plotId,
     name: plot.areaName + ' · ' + plot.plotName,
     station,
