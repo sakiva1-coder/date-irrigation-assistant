@@ -12,14 +12,16 @@ import {
 import { fetchRegions } from './api';
 import { EvaporationTab } from './components/EvaporationTab';
 import { PhytechControlTab } from './components/PhytechControlTab';
+import { WeeklyPlan } from './components/WeeklyPlan';
 import { SettingsTab } from './components/SettingsTab';
 import type { RegionsResponse } from './types';
 
-type TabKey = 'regions' | 'phytech' | 'evaporation' | 'settings';
+type TabKey = 'weekly' | 'regions' | 'phytech' | 'evaporation' | 'settings';
 
 const CACHE_KEY = 'date_irrigation_regions_v1';
 
 export function App() {
+  const [revision, refreshPlan] = useState(0);
   const [tab, setTab] = useState<TabKey>('regions');
   const [data, setData] = useState<RegionsResponse | null>(() => {
     try {
@@ -35,7 +37,7 @@ export function App() {
 
   const loadData = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
-    else if (!data) setLoading(true);
+    else setLoading(true);
     setError(null);
     try {
       const res = await fetchRegions(force);
@@ -51,7 +53,7 @@ export function App() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [data]);
+  }, []);
 
   useEffect(() => {
     loadData(false);
@@ -99,6 +101,9 @@ export function App() {
               <MapPin size={16} />
               המלצות לפי אזורים
             </button>
+            <button className={`nav-tab ${tab === 'weekly' ? 'active' : ''}`} onClick={() => setTab('weekly')}>
+              <Droplets size={16} /> תכנון שבועי
+            </button>
             <button
               className={`nav-tab ${tab === 'phytech' ? 'active' : ''}`}
               onClick={() => setTab('phytech')}
@@ -124,7 +129,7 @@ export function App() {
 
           <button
             className="btn btn-ghost-light"
-            onClick={() => loadData(true)}
+            onClick={() => tab === 'weekly' ? refreshPlan(v=>v+1) : loadData(true)}
             disabled={refreshing || loading}
           >
             <RefreshCw size={15} className={refreshing ? 'spin' : ''} />
@@ -312,6 +317,8 @@ export function App() {
               </div>
             </section>
           </>
+        ) : tab === 'weekly' ? (
+          <WeeklyPlan revision={revision} />
         ) : tab === 'phytech' ? (
           <PhytechControlTab />
         ) : data && tab === 'evaporation' ? (

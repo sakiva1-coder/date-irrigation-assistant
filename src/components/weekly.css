@@ -1,0 +1,134 @@
+.nav-tabs {
+  flex-wrap: wrap;
+}
+.weekly {
+  line-height: 1.6;
+  min-width: 0;
+}
+.weekly h2,
+.weekly h3,
+.weekly p {
+  margin: 0 0 8px;
+}
+.weekly p,
+.weekly small {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.wp-head,
+.wp-filters,
+.wp-head label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wp-head {
+  justify-content: space-between;
+}
+.wp-head label,
+.wp-filters button,
+.wp-row {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.wp-head label,
+.wp-filters button {
+  padding: 8px 14px;
+}
+.wp-head input {
+  border: 0;
+  font: inherit;
+  width: 180px;
+}
+.wp-filters {
+  margin: 12px 0;
+}
+.wp-filters button {
+  font: inherit;
+  color: var(--primary-dark);
+  cursor: pointer;
+}
+.wp-filters button[aria-pressed='true'] {
+  background: var(--primary-dark);
+  color: white;
+}
+.wp-row {
+  margin: 10px 0;
+  overflow: hidden;
+}
+.wp-row summary {
+  cursor: pointer;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.5fr repeat(4, 1fr) 1.25fr 20px;
+  gap: 10px;
+  padding: 16px;
+  font-weight: 600;
+}
+.wp-row small {
+  display: block;
+  font-weight: 400;
+}
+.wp-total {
+  color: var(--primary-dark);
+  font-size: 1.13rem;
+}
+.wp-reason {
+  grid-column: 1/-1;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.wp-reason.r0 {
+  background: #e6f3ff;
+  color: #164d79;
+}
+.wp-reason.r1 {
+  background: var(--warn-bg);
+  color: #805100;
+}
+.wp-row[open] summary svg {
+  transform: rotate(180deg);
+}
+.wp-body {
+  padding: 0 16px 18px;
+}
+.wp-body h3 {
+  margin-top: 16px;
+  font-size: 1rem;
+}
+.wp-scroll {
+  overflow: auto;
+}
+.wp-scroll table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 0.9rem;
+}
+.wp-scroll th,
+.wp-scroll td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 850px) {
+  .wp-row summary {
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+  }
+  .wp-row summary svg {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+  }
+  .wp-filters button {
+    font-size: 0.84rem;
+  }
+  .wp-head label {
+    width: 100%;
+  }
+}

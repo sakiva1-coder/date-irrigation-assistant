@@ -2,3 +2,4 @@ node_modules/
 dist/
 .env
 server/data/evaporation-cache.json
+server/data/weekly-history/

@@ -1,4 +1,6 @@
-import dotenv from 'dotenv';
+import "dotenv/config";
+import { weeklyReport } from "./services/weeklyReport.js";
+
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
@@ -14,7 +16,7 @@ import {
 import { buildPlotAnalysis, buildRegionsSummary } from './services/recommendationEngine.js';
 import { getPhytechControlReport } from './services/phytechControlService.js';
 
-dotenv.config();
+
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -25,6 +27,14 @@ const PORT = Number(process.env.PORT) || 3002;
 
 app.use(cors());
 app.use(express.json());
+
+app.get('/api/weekly-plan', async (req,res) => {
+  try {
+    res.set('Cache-Control','no-store').json(await weeklyReport(req.query.refresh==='1'));
+  } catch (error) {
+    res.status(503).json({error:'טעינת התכנון נכשלה. בדוק את החיבור לפיטק ולתחנות.'});
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({

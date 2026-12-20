@@ -224,8 +224,7 @@ function isDayComplete(dayObj) {
   return ALL_STATIONS.every((s) => typeof dayObj[s] === 'number' && Number.isFinite(dayObj[s]));
 }
 
-export async function getEvaporationRange(daysCount = 7, forceRefresh = false) {
-  const dates = getRecentDates(daysCount);
+export async function getEvaporationRange(daysCount = 7, forceRefresh = false, dates = getRecentDates(daysCount)) {
   const cache = readDiskCache();
   if (forceRefresh) {
     mopWeekMemoryCache.clear();

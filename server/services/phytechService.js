@@ -99,5 +99,5 @@ export async function fetchPhytechDatePlots() {
 
 export async function fetchPhytechPlotTensiometer(plotId, areaId, range = '2W') {
   const qs = new URLSearchParams({ areaId: String(areaId || ''), range });
-  return fetchJson(`${PHYTECH_API_URL}/api/dates/plots/${encodeURIComponent(plotId)}/tensiometer?${qs}`);
+  return fetchJson(`${PHYTECH_API_URL}/api/dates/plots/${encodeURIComponent(plotId)}/tensiometer?${qs}`, range === "1M" ? 60000 : 15000);
 }

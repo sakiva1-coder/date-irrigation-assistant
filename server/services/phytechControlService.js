@@ -64,14 +64,15 @@ function analyzePlotHistory(plot, detail) {
   let saturatedIrrigCount = 0;
 
   for (const day of irrigDays) {
-    // Find first hour on this day with valve/irrigation active, or take morning reading (06:00-10:00)
+    // Use only the hour immediately before a verified opening.
     const dayPoints = validPoints.filter((pt) => pt.ts.startsWith(day.date));
-    const firstIrrigIdx = dayPoints.findIndex((pt) => pt.irrigating || (typeof pt.valveKpa === 'number' && pt.valveKpa > 20));
+    const firstIrrigIdx = dayPoints.findIndex((pt) => pt.irrigationPulse === 1 || pt.irrigating || (typeof pt.valveKpa === 'number' && pt.valveKpa > 20));
     let preCb = null;
-    if (firstIrrigIdx > 0) {
-      preCb = round1(dayPoints[firstIrrigIdx - 1][fieldKey]);
-    } else if (dayPoints.length > 0) {
-      preCb = round1(dayPoints[0][fieldKey]);
+    if (firstIrrigIdx >= 0) {
+      const first = dayPoints[firstIrrigIdx];
+      const previous = validPoints[validPoints.indexOf(first)-1];
+      if (previous?.irrigationPulse === 0 && Date.parse(first.ts)-Date.parse(previous.ts)===3600000)
+        preCb = round1(previous[fieldKey]);
     }
 
     const isSaturated = preCb !== null && preCb < 15;
@@ -164,16 +165,16 @@ export async function getPhytechControlReport(regions, customNamesFromEvap, forc
       sundayNote = `${plot.valveWarning.detail || plot.valveWarning.title} — לא ניתן לאמת השקיה בפועל.`;
     } else if ((hist && hist.saturatedIrrigCount > 0) || cb60 < 15 || (hist?.trendDirection === 'falling' && cb60 < 18)) {
       verdict = 'saturated';
-      verdictLabel = 'רווי מדי — להפחית השקיה';
+      verdictLabel = 'קריאה רטובה';
       if (hist && hist.saturatedIrrigCount > 0) {
-        sundayNote = `היו ${hist.saturatedIrrigCount} השקיות על קרקע רוויה (<15 CB). שקול להפחית 10%–15% השבוע.`;
+        sundayNote = `היו ${hist.saturatedIrrigCount} השקיות על קרקע רוויה (<15 CB). בדוק את תגובת העומק בתכנון השבועי.`;
       } else {
         sundayNote = `הקרקע ב-${depthKey || 60} ס"מ רטובה (${cb60} CB${hist?.trendDirection === 'falling' ? ' ובמגמת ירידה' : ''}). שקול להפחית או לרווח.`;
       }
     } else if (cb60 > 25 || (hist?.trendDirection === 'rising' && cb60 >= 22)) {
       verdict = 'dry';
-      verdictLabel = 'מגמת ייבוש — לתגבר';
-      sundayNote = `חיישן ${depthKey || 60} ס"מ על ${cb60} CB${hist?.trendDirection === 'rising' ? ` (${hist.trendLabel})` : ''}. שקול להוסיף 10%–15% או להקדים השקיה.`;
+      verdictLabel = 'מגמת ייבוש';
+      sundayNote = `חיישן ${depthKey || 60} ס"מ על ${cb60} CB${hist?.trendDirection === 'rising' ? ` (${hist.trendLabel})` : ''}. בדוק את מועד הפתיחה בתכנון השבועי.`;
     } else {
       verdict = 'ok';
       verdictLabel = 'תקין — סביב 20 CB';

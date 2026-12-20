@@ -102,10 +102,10 @@ export function PhytechControlTab() {
           <div>
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Gauge size={20} color="var(--primary)" />
-              בקרת פיטק — הסתכלות שבוע אחורה (ליום ראשון)
+              בקרת פיטק · מצב החיישנים
             </h2>
             <p className="card-desc" style={{ marginBottom: 0 }}>
-              בודק לכל חלקה את מצב חיישן 60 ס"מ, המגמה השבועית, והאם היו השקיות על קרקע רוויה (&lt;15 CB לפני השקיה).
+              לקביעת המנה השתמש בלשונית תכנון שבועי. כאן מוצגים מצב חיישן 60 ס"מ, המגמה השבועית, והאם היו השקיות על קרקע רוויה (&lt;15 CB לפני השקיה).
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -226,7 +226,7 @@ export function PhytechControlTab() {
                         <th>מגמה שבועית</th>
                         <th>השקיה בפועל (7 ימים)</th>
                         <th>בדיקת רוויה לפני השקיה</th>
-                        <th>שורה תחתונה ליום ראשון</th>
+                        <th>הערה לפי החיישן בלבד</th>
                       </tr>
                     </thead>
                     <tbody>
